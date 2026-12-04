@@ -1,0 +1,72 @@
+---
+description: Oliant brand rules (from the Oliant Brand Identity Guide 2022). Apply to every UI, styling, component and copy change.
+globs:
+alwaysApply: true
+---
+
+# Oliant brand rules
+
+Source of truth: "Manual de marca – Oliant" (Brand Identity Guide 2022). Never invent colours, fonts or logo variants that are not listed here.
+
+## Logo
+- Brand name in text: OLIANT (all caps in the logo; "Oliant" is fine in running copy).
+- The tagline "CONNECT DATA WITH DECISIONS" is retired. Never use it in logos, copy, metadata or images, even though the 2022 manual shows it.
+- Use only the files in `public/brand/` (see its README): horizontal (header), stacked (footer and larger placements), isotype (small marks). Do not use the old plain-ring mark, and never rebuild, trace or recolour a logo.
+- Only the "Reduction" artwork (fewer rings) is used, at every size; the many-ring originals blur on screens. Do not add original-artwork files.
+- Approved colour treatments only: colour isotype with ink wordmark on white/mist; colour isotype with white wordmark on ink; white or black single-colour isotype.
+- Do not stretch, rotate, outline, add shadows/glows, or place the logo on busy photos.
+- Clear space around the logo: at least the height of the "O" in OLIANT.
+- If a needed lockup is missing, stop and ask.
+
+## Colour tokens
+| Token | Hex | Use |
+| --- | --- | --- |
+| `--color-ink` | #142314 | Body text on light, dark section backgrounds, header text |
+| `--color-green-600` | #45ab34 | Primary brand green: buttons, accents, active states |
+| `--color-green-500` | #5ab12d | Gradient stop, hover |
+| `--color-green-400` | #71b726 | Gradient stop |
+| `--color-green-300` | #8abe1f | Gradient stop, accents on dark |
+| `--color-green-200` | #9fc418 | Lightest gradient stop, highlights on dark |
+| `--color-mist` | #e1e3e1 | Light section background, borders, dividers |
+| `--color-white` | #ffffff | Page background |
+
+Gradient (brand): from #45ab34 to #9fc418, or green into #142314 for dark hero bands.
+
+### Accessibility (mandatory, WCAG AA)
+- No brand green passes 4.5:1 on white (#45ab34 on white = 2.95:1). Default on white/mist backgrounds:
+  - Body text, links and headings are Ink (#142314). Links get a green underline or green icon, not green text.
+  - Buttons: green-600 background with Ink text (5.57:1). Never white text on green.
+- On Ink backgrounds every brand green passes (5.6:1 to 8.1:1), so green text is allowed there.
+- Any other combination must pass AA (4.5:1 body, 3:1 for text ≥ 24px or ≥ 18.66px bold, and 3:1 for UI borders, icons and focus rings).
+
+## Brand tokens vs application tokens
+The manual defines the brand; it does not define how to apply it on screens. So there are two layers:
+- **Brand tokens** (the table above, fonts, logo lockups): fixed. Never change them.
+- **Application tokens** (e.g. `--color-link-on-light`, `--color-focus`, `--color-border`, hover/pressed states, text sizes per breakpoint, a derived darker or lighter shade of a brand green): may be added or adjusted to fix contrast or rendering on real devices, with these limits:
+  1. Derived colours keep the hue of a brand green or of Ink; only lightness/saturation move.
+  2. Every application token is defined once in the theme, named for its job, and used through that name.
+  3. Every addition or change is recorded in `docs/stage2/BRAND_APPLICATION.md` (what, why, where it was seen, contrast ratio, screenshot) with status `proposed`. Only Oliant changes it to `approved`.
+  4. A `proposed` token can ship to a preview, never to production.
+- If something looks wrong on a device and the fix would change a brand token or a logo, stop and ask instead.
+
+## Typography
+- Primary: Montserrat (all weights) — body copy, UI, navigation. Body 16–18 px, line-height 1.6.
+- Highlights / emphasis blocks: Montserrat Black (900).
+- Featured titles (hero H1, big section statements only): Montserrat Alternates Black (900); the manual's outline variant only for decorative large display text, never for body or nav.
+- Secondary: Montserrat Alternates Light (300) — eyebrows, small labels, captions.
+- Thin weights render poorly on some screens (Windows, low-DPI): Montserrat Alternates 300 only at 14px or larger; never use weight 300 for body text.
+- Load with `next/font/google`, `display: 'swap'`, Latin subset, only the weights in use: Montserrat 400, 600, 700, 900; Montserrat Alternates 300, 900. No other font families.
+
+## Graphic elements
+- Allowed: the spiral/ring isotype forms, the thin line "wave" element, thin grids/hatching, all in brand greens or desaturated.
+- Use sparingly: at most one graphic element per section, as background or divider, never behind body text.
+- The manual also shows blue, purple, red and orange colourways of graphic elements; do not use them on oliant.io unless explicitly asked.
+
+## Layout and imagery (oliant.io direction)
+- Follow oliant.com's structure: text-led sections, clear H2s, cards built from words, generous white space.
+- Stock photos are not used as decoration. At most one visual per section, and only when it explains something (a diagram, a real screenshot, a team photo).
+- Alternate white and Mist section backgrounds; use Ink bands for the hero, the Oliant-family band and the final CTA.
+- Corner radius and spacing must be consistent site-wide (define once as tokens).
+
+## Tone
+Approachable, transparent, client-centric, expert without jargon. Short sentences. We say what we do and how; no hype words ("revolutionary", "cutting-edge", "world-class"). Values to reflect: diversity, opportunities, backing customers, innovation, trust and transparency, respect.

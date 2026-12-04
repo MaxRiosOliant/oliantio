@@ -1,0 +1,50 @@
+---
+description: Oliant.io Stage 2 repositioning rules — positioning, claims, URLs, SEO freezes, forms and workflow. Apply to all content, routing, SEO and form work.
+globs:
+alwaysApply: true
+---
+
+# Oliant.io Stage 2 rules
+
+## Positioning
+- Oliant.io = **AI Automation & Operations**, a practice of Oliant (Oliant LLC). Oliant.com = **Distributed Quality Operations**. Same company, two practices — never "separate companies" or "sister companies".
+- Oliant.io solutions: AI Engineering, Human Operations, AI Quality, Growth Systems.
+- Engineering capabilities (secondary): Custom development, MVP, Web, technology and cloud pages.
+- Retired on oliant.io: staff augmentation, generic "digital marketing", Odoo partnership. Do not mention them in new copy.
+- Dedicated QA teams, managed QA, test capacity → belongs to Oliant.com. Link there; do not sell it on oliant.io.
+- Delivery regions: United States (leadership, client success), Bulgaria (EU delivery), Philippines and Sri Lanka (extended coverage across time zones); LATAM as secondary coverage. Same wording as oliant.com for the first four.
+
+## Claims (build must stay honest)
+- No invented clients, numbers, percentages, team sizes, certifications or outcomes.
+- Partner wording, exactly: "OLIANT is a registered partner in the Google Cloud Partner Network". No partner badge.
+- Illustrative examples must be visibly labelled "Illustrative example".
+- Never write "AI division", "team of N engineers" or similar size claims.
+- If copy needs a fact you do not have, stop and ask. Never ship placeholder text (the build already fails on it).
+
+## URLs and SEO
+- Canonical host https://www.oliant.io, no trailing slash.
+- No URL may change or disappear without a 301 to the closest relevant page. Update the sitemap in the same PR.
+- When adding a 301, repoint any older redirect that pointed at the retired URL, so there are no redirect chains.
+- Until 2026-12-21: do NOT change the `<title>` or meta title of the homepage or the QA service page. Body/nav changes elsewhere are fine.
+- Non-production deployments stay noindexed.
+- Each site's Organization JSON-LD lists the other domain in `sameAs`.
+
+## Forms, CRM, analytics
+- Leads go to the shared Oliant HubSpot account (same one oliant.com uses). Every oliant.io submission sets `business_unit = AI Automation & Operations`.
+- Keep our own Next.js form UI; submit server-side to HubSpot's Forms API v3 secure endpoint `POST https://api.hsforms.com/submissions/v3/integration/secure/submit/{portalId}/{formGuid}` with a private-app token, passing `context.hutk` (hubspotutk cookie), `pageUri`, `pageName`.
+- Keep honeypot + time check before the HubSpot call. Resend email is only the fallback when HubSpot fails; log failures.
+- Newsletter: oliant.io's own HubSpot subscription type/list, separate from oliant.com's. Campaign Monitor is retired after migration.
+- GA4 stays oliant.io-only (G-TRJ5D6DPZ8), production only. Keep `careers_click` and `generate_lead`; add `lead_need` param.
+- Secrets only in Vercel env vars; never commit tokens. Document every new env var in the README / `.env.example`.
+
+## Workflow
+- One branch per PR prompt in `docs/stage2/BUILD_PROMPTS.md`. Branch → Vercel preview → PR (lint + build must pass) → merge to main.
+- Keep PRs small and in the given order. Do not start the next prompt's scope inside the current PR.
+- Content lives in /content as MD/MDX with Zod-validated frontmatter; extend the schemas rather than bypassing them.
+- Careers link (oliant.factorialhr.com) stays in the main navigation.
+
+## Visual validation (every PR that changes UI)
+- Run `npm run visual:check` against the PR's Vercel preview URL (see `docs/stage2/VISUAL_QA.md`) and attach the contact sheet and the axe report summary to the PR description.
+- Check the `/brand-check` page on the preview for any token or component you touched.
+- List in the PR description every entry added to `docs/stage2/BRAND_APPLICATION.md`.
+- A PR with any axe "color-contrast" violation or any `proposed` application token is not ready to merge.
