@@ -5,6 +5,8 @@ import type { FormEvent } from "react"
 
 import { FieldError, FormBanner, Honeypot, Spinner, useFormSubmit } from "@/components/forms/FormControls"
 import { buttonClassName } from "@/components/ui/ButtonLink"
+import { focusRingLight } from "@/components/ui/focus"
+import { fieldClassName } from "@/components/ui/field"
 import { formNames } from "@/lib/forms/messages"
 
 type ScheduleFormProps = {
@@ -23,8 +25,7 @@ type ScheduleFormProps = {
   }
 }
 
-const fieldClass =
-  "block w-full border-0 border-b border-ink bg-transparent pt-2 text-xl leading-[1.5] text-ink placeholder:text-neutral-3 focus:border-brand-5 focus:outline-none"
+const fieldClass = fieldClassName("onLight")
 
 export function ScheduleForm({
   nameLabel,
@@ -53,7 +54,7 @@ export function ScheduleForm({
   }
 
   return (
-    <section className="bg-paper py-[var(--size-7rem)] text-ink">
+    <section className="bg-white py-section text-ink">
       <div className="site-container">
         <div className="grid items-start gap-x-40 gap-y-16 [grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr))]">
           <form className="relative flex flex-col gap-8" onSubmit={onSubmit} noValidate>
@@ -109,7 +110,7 @@ export function ScheduleForm({
                     type="radio"
                     name="topic"
                     value={topic}
-                    className="size-5 accent-brand-5"
+                    className={`size-5 accent-ink ${focusRingLight}`}
                   />
                   {topic}
                 </label>
@@ -121,7 +122,7 @@ export function ScheduleForm({
                 type="submit"
                 disabled={sending}
                 aria-busy={sending}
-                className={buttonClassName({ className: "gap-2 disabled:opacity-70" })}
+                className={buttonClassName({ tone: "onLight", className: "gap-2" })}
               >
                 {sending ? <Spinner /> : null}
                 {submit}

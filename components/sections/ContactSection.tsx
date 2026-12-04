@@ -7,6 +7,8 @@ import type { FormEvent } from "react"
 
 import { FieldError, FormBanner, Honeypot, Spinner, useFormSubmit } from "@/components/forms/FormControls"
 import { buttonClassName, ButtonLink } from "@/components/ui/ButtonLink"
+import { checkboxClass, checkboxMarkClass, fieldClassName } from "@/components/ui/field"
+import { linkOnLightClass } from "@/components/ui/link"
 import { site } from "@/config/site"
 import { formNames } from "@/lib/forms/messages"
 import { contactTopics, isContactTopic } from "@/lib/forms/topics"
@@ -35,8 +37,7 @@ type ContactSectionProps = {
   offices: Office[]
 }
 
-const fieldClass =
-  "block w-full border-0 border-b border-ink bg-transparent pt-2 text-xl leading-[1.5] text-ink placeholder:text-neutral-3 focus:border-brand-5 focus:outline-none"
+const fieldClass = fieldClassName("onLight")
 
 const phoneHref = `tel:${site.phone.replace(/[^\d+]/g, "")}`
 
@@ -100,7 +101,7 @@ export function ContactSection({
     .join(" ")
 
   return (
-    <section className="bg-paper py-[var(--size-7rem)] text-ink">
+    <section className="bg-white py-section text-ink">
       <div className="site-container">
         <div className="grid items-start gap-16 desk:grid-cols-2">
           <form className="relative flex min-w-0 flex-col gap-8" aria-label="Contact us" onSubmit={onSubmit} noValidate>
@@ -135,7 +136,7 @@ export function ContactSection({
             </label>
             <label className="block">
               <span className="font-medium">
-                {companyLabel} <span className="font-normal text-neutral-3">(optional)</span>
+                {companyLabel} <span className="font-normal text-text-muted">(optional)</span>
               </span>
               <input
                 type="text"
@@ -158,7 +159,7 @@ export function ContactSection({
                   onChange={(event) => setChosen(event.target.value)}
                   aria-invalid={fieldErrors.topic ? true : undefined}
                   aria-describedby={fieldErrors.topic ? "contact-topic-error" : undefined}
-                  className={`${fieldClass} appearance-none pr-8 ${topic ? "" : "text-neutral-3"} [&_option]:text-ink`}
+                  className={`${fieldClass} appearance-none pr-8 ${topic ? "" : "text-text-muted"} [&_option]:text-ink`}
                 >
                   <option value="" disabled>
                     Select one
@@ -194,7 +195,7 @@ export function ContactSection({
                 aria-describedby={messageDescribedBy}
                 className={`${fieldClass} min-h-32 resize-y`}
               />
-              <p id="contact-message-hint" className="mt-1 text-sm text-neutral-3">
+              <p id="contact-message-hint" className="mt-1 text-sm leading-[1.6] text-text-muted">
                 20–2000 characters
               </p>
               <FieldError id="contact-message-error" message={fieldErrors.message} />
@@ -209,13 +210,13 @@ export function ContactSection({
                     required
                     aria-invalid={fieldErrors.consent ? true : undefined}
                     aria-describedby={fieldErrors.consent ? "contact-consent-error" : undefined}
-                    className="peer size-6 appearance-none rounded-lg border-[0.094rem] border-[#201e28e6] bg-transparent checked:border-brand checked:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    className={checkboxClass}
                   />
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 24 24"
                     fill="none"
-                    className="pointer-events-none absolute inset-[20%] hidden text-paper peer-checked:block"
+                    className={checkboxMarkClass}
                   >
                     <path
                       d="m4 12.5 5 5L20 6.5"
@@ -230,7 +231,7 @@ export function ContactSection({
                   {consent}{" "}
                   <Link
                     href={consentHref}
-                    className="font-semibold whitespace-nowrap underline underline-offset-2"
+                    className={`font-semibold whitespace-nowrap ${linkOnLightClass}`}
                   >
                     {consentLinkText}
                   </Link>{"."}
@@ -243,7 +244,7 @@ export function ContactSection({
                 type="submit"
                 disabled={sending}
                 aria-busy={sending}
-                className={buttonClassName({ tone: "onLight", className: "gap-2 disabled:opacity-70" })}
+                className={buttonClassName({ tone: "onLight", className: "gap-2" })}
               >
                 {sending ? <Spinner /> : null}
                 {submit}
@@ -251,8 +252,8 @@ export function ContactSection({
               <FormBanner kind={banner} className="mt-4 text-base" />
             </div>
           </form>
-          <aside className="min-w-0 rounded-2xl bg-neutral-1 px-8 py-10 desk:px-12 desk:py-12">
-            <h2 className="trim-text text-[length:var(--size-2rem)] leading-[1.1] font-black tracking-[-0.03em]">
+          <aside className="min-w-0 rounded-main bg-mist px-8 py-10 desk:px-12 desk:py-12">
+            <h2 className="trim-text text-[length:var(--size-2rem)] leading-[1.1] font-bold tracking-[-0.03em]">
               {asideTitle}
             </h2>
             <div className="mt-8">
@@ -268,7 +269,7 @@ export function ContactSection({
               {offices.map((office) => (
                 <li key={office.city} className="border-t border-ink/15 pt-6 first:border-t-0 first:pt-0">
                   <h3 className="trim-text mb-3 text-xl leading-[1.1] font-medium">
-                    <strong className="font-extrabold">{office.city},</strong> {office.country}
+                    <strong className="font-bold">{office.city},</strong> {office.country}
                   </h3>
                   <p className="text-base leading-6 break-words">
                     <strong className="font-bold">{office.address}</strong>

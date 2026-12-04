@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { linkOnLightClass } from "@/components/ui/link"
 import { breadcrumbJsonLd } from "@/lib/seo"
 
 export type BreadcrumbItem = {
@@ -33,7 +34,7 @@ export function Breadcrumbs({ items, className = "site-container pt-10", path }:
           }}
         />
       ) : null}
-      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem] leading-[1.5] tracking-[0.1em]">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-[1.6]">
         {items.map((item, index) => {
           const last = index === items.length - 1
           const home = index === 0 && item.href === "/"
@@ -43,7 +44,7 @@ export function Breadcrumbs({ items, className = "site-container pt-10", path }:
                 <Link
                   href={item.href}
                   aria-label={home ? item.label : undefined}
-                  className="text-neutral-3 hover:text-ink"
+                  className={linkOnLightClass}
                 >
                   {home ? (
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none">
@@ -61,7 +62,7 @@ export function Breadcrumbs({ items, className = "site-container pt-10", path }:
               ) : (
                 <span
                   aria-current={last ? "page" : undefined}
-                  className={last ? "font-medium" : "text-neutral-3"}
+                  className={last ? "font-medium text-ink" : "text-text-muted"}
                 >
                   {item.label}
                 </span>

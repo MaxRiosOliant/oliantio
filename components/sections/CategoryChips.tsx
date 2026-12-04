@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { focusRingLight } from "@/components/ui/focus"
 import type { CategoryMeta } from "@/lib/content/records"
 
 type CategoryChipsProps = {
@@ -18,11 +19,11 @@ export function CategoryChips({ categories, activeSlug }: CategoryChipsProps) {
               <Link
                 href={category.path}
                 aria-current={active ? "page" : undefined}
-                className={`inline-block rounded-[0.5rem] p-px ${active ? "bg-ink" : "bg-[linear-gradient(90deg,#d4a5ff,#45ab34)]"}`}
+                className={`inline-block rounded-[0.5rem] border px-2 py-0.5 text-sm leading-[1.6] text-ink ${focusRingLight} ${
+                  active ? "border-ink bg-mist" : "border-border bg-white hover:bg-mist"
+                }`}
               >
-                <span className="block rounded-[0.4375rem] bg-white px-2 py-0.5 text-[0.875rem] leading-[1.5] text-ink hover:bg-neutral-1">
-                  {category.name}
-                </span>
+                {category.name}
               </Link>
             </li>
           )

@@ -2,6 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 
 import type { ArticleMeta } from "@/lib/content/records"
+import { focusRingLight } from "@/components/ui/focus"
 
 type ArticlePagerProps = {
   previous?: ArticleMeta
@@ -14,7 +15,7 @@ function PagerCard({ label, article }: { label: string; article: ArticleMeta }) 
   return (
     <div className="flex flex-col">
       <p className="text-base leading-[1.5]">{label}</p>
-      <Link href={article.path} className="group flex flex-col">
+      <Link href={article.path} className={`group flex flex-col ${focusRingLight}`}>
         <span className="relative block aspect-[395/200] overflow-hidden">
           <Image
             src={article.coverImage.src}
@@ -24,7 +25,7 @@ function PagerCard({ label, article }: { label: string; article: ArticleMeta }) 
             className="object-cover transition-[filter] duration-300 group-hover:brightness-[0.8]"
           />
         </span>
-        <span className="mt-6 max-w-[12em] text-[1.5rem] leading-[1.2] font-extrabold group-hover:underline">
+        <span className="mt-6 max-w-[12em] text-[1.5rem] leading-[1.2] font-bold text-ink underline decoration-green-600 decoration-2 underline-offset-4">
           {article.heading}
         </span>
       </Link>

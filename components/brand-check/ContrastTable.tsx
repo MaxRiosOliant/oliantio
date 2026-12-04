@@ -27,28 +27,33 @@ type TokenRow = {
 }
 
 const backgrounds: TokenSpec[] = [
-  { name: "White", variable: "--color-paper", className: "bg-paper", paint: "background" },
-  { name: "Mist", variable: "--color-neutral-1", className: "bg-neutral-1", paint: "background" },
+  { name: "White", variable: "--color-white", className: "bg-white", paint: "background" },
+  { name: "Mist", variable: "--color-mist", className: "bg-mist", paint: "background" },
   { name: "Ink", variable: "--color-ink", className: "bg-ink", paint: "background" },
 ]
 
-// Current theme colours. Full class strings so Tailwind emits the utilities.
+// Brand and application colours. Full class strings so Tailwind emits the utilities.
 // Any other solid bg-* or text-* utility in the built CSS is added at runtime.
 const themeColors: TokenSpec[] = [
   { name: "background", variable: "--background", className: "bg-background", paint: "background" },
   { name: "foreground", variable: "--foreground", className: "bg-foreground", paint: "background" },
   { name: "ink", variable: "--color-ink", className: "bg-ink", paint: "background" },
-  { name: "paper", variable: "--color-paper", className: "bg-paper", paint: "background" },
-  { name: "brand", variable: "--color-brand", className: "bg-brand", paint: "background" },
-  { name: "brand-2", variable: "--color-brand-2", className: "bg-brand-2", paint: "background" },
-  { name: "brand-3", variable: "--color-brand-3", className: "bg-brand-3", paint: "background" },
-  { name: "brand-4", variable: "--color-brand-4", className: "bg-brand-4", paint: "background" },
-  { name: "brand-5", variable: "--color-brand-5", className: "bg-brand-5", paint: "background" },
-  { name: "brand-6", variable: "--color-brand-6", className: "bg-brand-6", paint: "background" },
-  { name: "neutral-1", variable: "--color-neutral-1", className: "bg-neutral-1", paint: "background" },
-  { name: "neutral-2", variable: "--color-neutral-2", className: "bg-neutral-2", paint: "background" },
-  { name: "neutral-3", variable: "--color-neutral-3", className: "bg-neutral-3", paint: "background" },
-  { name: "sky", variable: "--color-sky", className: "bg-sky", paint: "background" },
+  { name: "white", variable: "--color-white", className: "bg-white", paint: "background" },
+  { name: "mist", variable: "--color-mist", className: "bg-mist", paint: "background" },
+  { name: "green-600", variable: "--color-green-600", className: "bg-green-600", paint: "background" },
+  { name: "green-500", variable: "--color-green-500", className: "bg-green-500", paint: "background" },
+  { name: "green-400", variable: "--color-green-400", className: "bg-green-400", paint: "background" },
+  { name: "green-300", variable: "--color-green-300", className: "bg-green-300", paint: "background" },
+  { name: "green-200", variable: "--color-green-200", className: "bg-green-200", paint: "background" },
+  { name: "link-on-light", variable: "--color-link-on-light", className: "bg-link-on-light", paint: "background" },
+  { name: "focus", variable: "--color-focus", className: "bg-focus", paint: "background" },
+  { name: "focus-on-dark", variable: "--color-focus-on-dark", className: "bg-focus-on-dark", paint: "background" },
+  { name: "border", variable: "--color-border", className: "bg-border", paint: "background" },
+  { name: "text-muted", variable: "--color-text-muted", className: "bg-text-muted", paint: "background" },
+  { name: "button-hover", variable: "--color-button-hover", className: "bg-button-hover", paint: "background" },
+  { name: "button-pressed", variable: "--color-button-pressed", className: "bg-button-pressed", paint: "background" },
+  { name: "error", variable: "--color-error", className: "bg-error", paint: "background" },
+  { name: "error-on-dark", variable: "--color-error-on-dark", className: "bg-error-on-dark", paint: "background" },
 ]
 
 const skippedTokens = new Set(["transparent", "current", "inherit", "white", "black"])
@@ -286,18 +291,22 @@ export function ContrastTable() {
 
   return (
     <div data-contrast-root data-contrast-ready={rows ? "true" : "false"}>
-      <h2 className="trim-text text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-black tracking-[-0.03em]">
+      <h2 className="trim-text text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-bold tracking-[-0.03em]">
         Colour tokens
       </h2>
       <p className="mt-3 max-w-[66ch] text-base leading-6">
-        Ratios are measured from the live theme (CSS variables when the token is one, otherwise the
-        computed utility). Normal text passes at 4.5:1. Large text passes at 3:1.
+        Ratios are measured from the live theme. Normal text passes at 4.5:1. Large text passes at 3:1.
+        Border is for lines and dividers, not for text. Text-muted is for captions on white and mist.
       </p>
       {rows ? (
-        <div className="mt-8 overflow-x-auto">
+        <div
+          className="mt-8 overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          tabIndex={0}
+          aria-label="Colour contrast table"
+        >
           <table className="w-full min-w-[44rem] border-collapse text-left text-sm leading-5">
             <thead>
-              <tr className="border-b border-neutral-2">
+              <tr className="border-b border-border">
                 <th scope="col" className="py-3 pr-4 font-semibold">
                   Token
                 </th>
@@ -313,15 +322,15 @@ export function ContrastTable() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.variable} className="border-b border-neutral-1 align-top">
+                <tr key={row.variable} className="border-b border-mist align-top">
                   <th scope="row" className="py-3 pr-4 font-semibold">
                     <span className="block">{row.name}</span>
-                    <span className="mt-1 block font-normal text-neutral-3">{row.variable}</span>
+                    <span className="mt-1 block font-normal text-text-muted">{row.variable}</span>
                   </th>
                   <td className="py-3 pr-4">
                     <span className="flex items-center gap-2">
                       <span
-                        className="inline-block size-8 border border-neutral-2"
+                        className="inline-block size-8 border border-border"
                         style={{ backgroundColor: row.hex ?? "transparent" }}
                       />
                       <span>{row.hex ?? "Unread"}</span>
@@ -332,10 +341,11 @@ export function ContrastTable() {
                       {cell.foreground ? (
                         <>
                           <span
+                            aria-hidden="true"
                             className="mb-2 inline-flex h-10 min-w-16 items-center justify-center px-2 text-base"
                             style={{ backgroundColor: cell.background, color: cell.foreground }}
                           >
-                            Aa
+                            {cell.normalPass ? "Aa" : null}
                           </span>
                           <span className="block">{cell.ratio.toFixed(2)}:1</span>
                           <span className="block">Normal {cell.normalPass ? "pass" : "fail"}</span>

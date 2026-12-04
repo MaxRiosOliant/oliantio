@@ -1,17 +1,59 @@
 import Link from "next/link"
 
+import { focusRingInk, focusRingLight } from "@/components/ui/focus"
+
+type ButtonVariant = "primary" | "secondary"
+type ButtonTone = "onDark" | "onLight"
+
 type ButtonLinkProps = {
   href: string
   children: string
-  variant?: "primary" | "secondary"
-  tone?: "onDark" | "onLight"
+  variant?: ButtonVariant
+  tone?: ButtonTone
   className?: string
 }
 
-type ButtonState = "default" | "hover" | "focus" | "disabled"
+export type ButtonState = "default" | "hover" | "focus" | "pressed" | "disabled"
 
 const shape =
-  "inline-flex items-center justify-center rounded-2xl py-0 text-xl leading-none font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+  "inline-flex items-center justify-center rounded-main text-xl leading-none font-semibold transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-mist disabled:text-text-muted disabled:hover:border-border disabled:hover:bg-mist disabled:hover:text-text-muted"
+
+const height = "h-[55px] px-[var(--size-2-5rem)]"
+
+function paint(variant: ButtonVariant, tone: ButtonTone) {
+  if (variant === "primary") {
+    return "border border-green-600 bg-green-600 text-ink hover:border-button-hover hover:bg-button-hover active:border-button-pressed active:bg-button-pressed"
+  }
+
+  if (tone === "onLight") {
+    return "border border-ink bg-transparent text-ink hover:bg-ink hover:text-white active:bg-ink active:text-white"
+  }
+
+  return "border border-white bg-transparent text-white hover:bg-white hover:text-ink active:bg-mist active:text-ink"
+}
+
+function forced(variant: ButtonVariant, tone: ButtonTone, state: ButtonState) {
+  const ring =
+    tone === "onLight"
+      ? "outline-2 outline-offset-2 outline-focus"
+      : "outline-2 outline-offset-2 outline-focus-on-dark"
+
+  if (state === "hover") {
+    if (variant === "primary") return "border border-button-hover bg-button-hover text-ink"
+    if (tone === "onLight") return "border border-ink bg-ink text-white"
+    return "border border-white bg-white text-ink"
+  }
+
+  if (state === "pressed") {
+    if (variant === "primary") return "border border-button-pressed bg-button-pressed text-ink"
+    if (tone === "onLight") return "border border-ink bg-ink text-white"
+    return "border border-mist bg-mist text-ink"
+  }
+
+  if (state === "focus") return `${paint(variant, tone)} ${ring}`
+  if (state === "disabled") return "border border-border bg-mist text-text-muted"
+  return paint(variant, tone)
+}
 
 export function buttonClassName({
   variant = "primary",
@@ -19,29 +61,8 @@ export function buttonClassName({
   state = "default",
   className = "",
 }: Omit<ButtonLinkProps, "href" | "children"> & { state?: ButtonState }) {
-  // The secondary border sits outside the 55px button body, as on live.
-  const padding =
-    variant === "secondary" ? "h-[57px] px-[var(--size-2rem)]" : "h-[55px] px-[var(--size-2-5rem)]"
-  const rest =
-    variant === "primary"
-      ? "bg-[linear-gradient(90deg,#9fc418,#87bd1f_25%,#71b726_50%,#5ab12d_75%,#45ab34)] text-ink hover:bg-[linear-gradient(-90deg,#9fc418,#87bd1f_25%,#71b726_50%,#5ab12d_75%,#45ab34)]"
-      : tone === "onLight"
-        ? "border border-ink text-ink hover:bg-ink hover:text-paper"
-        : "border border-paper text-paper hover:bg-paper hover:text-ink"
-  const forced =
-    state === "hover"
-      ? variant === "primary"
-        ? "bg-[linear-gradient(-90deg,#9fc418,#87bd1f_25%,#71b726_50%,#5ab12d_75%,#45ab34)] text-ink"
-        : tone === "onLight"
-          ? "border border-ink bg-ink text-paper"
-          : "border border-paper bg-paper text-ink"
-      : state === "focus"
-        ? `${rest} outline-2 outline-offset-2 outline-brand`
-        : state === "disabled"
-          ? `${rest} opacity-70`
-          : rest
-
-  return [shape, padding, forced, className].filter(Boolean).join(" ")
+  const ring = tone === "onLight" ? focusRingLight : focusRingInk
+  return [shape, height, ring, forced(variant, tone, state), className].filter(Boolean).join(" ")
 }
 
 export function ButtonLink({

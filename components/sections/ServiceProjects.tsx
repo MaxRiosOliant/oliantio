@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import type { ProjectMeta } from "@/lib/content/records"
+import { eyebrowClass } from "@/components/ui/Eyebrow"
 
 type ServiceProjectsProps = {
   title: string
@@ -13,26 +14,26 @@ export function ServiceProjects({ title, projects = [] }: ServiceProjectsProps) 
   }
 
   return (
-    <section className="bg-paper py-[clamp(4rem,3.142857rem+4.285714vw,7rem)] text-ink">
+    <section className="bg-white py-section text-ink">
       <div className="site-container">
-        <h2 className="trim-text text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-black tracking-[-0.03em] text-balance">
+        <h2 className="trim-text text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-bold tracking-[-0.03em] text-balance">
           {title}
         </h2>
         <ul className="mt-[clamp(2.5rem,2.071429rem+2.142857vw,4rem)] flex list-none flex-col gap-8">
           {projects.map((project) => (
-            <li key={project.slug} className="rounded-2xl border-2 border-brand-5">
+            <li key={project.slug} className="rounded-main border border-border">
               <article className="p-[clamp(1.75rem,1.678571rem+0.357143vw,2rem)]">
-                <p className="trim-text text-sm leading-5 font-semibold tracking-[0.08em] text-neutral-3 uppercase">
+                <p className={`${eyebrowClass} trim-text text-text-muted`}>
                   {project.label}
                 </p>
-                <h3 className="trim-text mt-3 text-[clamp(1.5rem,1.428571rem+0.357143vw,1.75rem)] leading-[1.1] font-extrabold text-balance">
+                <h3 className="trim-text mt-3 text-[clamp(1.5rem,1.428571rem+0.357143vw,1.75rem)] leading-[1.1] font-bold text-balance">
                   {project.title}
                 </h3>
                 <div className="mt-6 grid items-start gap-8 min-[62rem]:grid-cols-[minmax(0,38rem)_minmax(18rem,1fr)] min-[62rem]:gap-x-16">
                   <ProjectBody body={project.body} />
                   <ul className="grid list-none gap-3">
                     {project.stack.map((item) => (
-                      <li key={item.name} className="text-base leading-6">
+                      <li key={item.name} className="text-base leading-[1.6]">
                         <span className="font-bold">{item.name}.</span> {item.description}
                       </li>
                     ))}
@@ -57,7 +58,7 @@ function ProjectBody({ body }: { body: string }) {
   return (
     <div className="flex max-w-[65ch] flex-col gap-3">
       {paragraphs.map((paragraph) => (
-        <p key={paragraph} className="text-base leading-6">
+        <p key={paragraph} className="text-base leading-[1.6]">
           {renderInline(paragraph)}
         </p>
       ))}

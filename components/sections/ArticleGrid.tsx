@@ -2,6 +2,8 @@ import Image from "next/image"
 import Link from "next/link"
 
 import { ArticleByline } from "@/components/sections/ArticleByline"
+import { eyebrowClass } from "@/components/ui/Eyebrow"
+import { focusRingLight } from "@/components/ui/focus"
 import type { ArticleMeta } from "@/lib/content/records"
 
 export function CategoryTag({
@@ -16,9 +18,9 @@ export function CategoryTag({
   return (
     <Link
       href={href}
-      className="relative z-10 inline-block rounded-[0.5rem] bg-[linear-gradient(90deg,#d4a5ff,#45ab34)] p-px"
+      className={`relative z-10 inline-flex items-center gap-2 rounded-[0.5rem] border border-border bg-white px-2 py-0.5 text-sm leading-[1.6] text-ink underline decoration-green-600 decoration-2 underline-offset-4 hover:bg-mist ${focusRingLight}`}
     >
-      <span className="flex items-center gap-2 rounded-[0.4375rem] bg-white px-2 py-0.5 text-[0.875rem] leading-[1.5] text-ink hover:bg-neutral-1">
+      <span className="flex items-center gap-2">
         {children}
         {arrow ? (
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none">
@@ -44,7 +46,7 @@ function GridCard({ article }: { article: ArticleMeta }) {
       </div>
       <div className="flex flex-1 flex-col items-start gap-4 px-2 pt-6 pb-4">
         <CategoryTag href={article.path}>{article.category.name}</CategoryTag>
-        <h3 className="max-w-[18em] text-[1.25rem] leading-[1.1] font-extrabold group-hover:underline">
+        <h3 className="max-w-[18em] text-[1.25rem] leading-[1.1] font-bold group-hover:underline">
           {article.heading}
         </h3>
         <ArticleByline article={article} />
@@ -67,7 +69,7 @@ export function ArticleGrid({ articles, eyebrow, title, cta }: ArticleGridProps)
       {eyebrow || cta ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
           {eyebrow ? (
-            <h2 className="text-[0.875rem] leading-[1.5] tracking-[0.24em] text-[#a0a1a0] uppercase">
+            <h2 className={`${eyebrowClass} text-text-muted`}>
               {eyebrow}
             </h2>
           ) : null}

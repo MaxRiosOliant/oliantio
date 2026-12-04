@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { focusRingLight } from "@/components/ui/focus"
 import { blog } from "@/content/blog"
 
 type ShareLinksProps = {
@@ -44,7 +45,7 @@ export function ShareLinks({ url, title }: ShareLinksProps) {
   return (
     <ul
       aria-label={blog.article.shareLabel}
-      className="ml-auto flex w-fit items-center gap-1 rounded-[0.25rem] bg-[linear-gradient(90deg,#e1f3dd,#d8f0d2)] px-1"
+      className="ml-auto flex w-fit items-center gap-1 rounded-[0.25rem] border border-border bg-mist px-1"
     >
       {keys.map((key) => (
         <li key={key}>
@@ -53,7 +54,7 @@ export function ShareLinks({ url, title }: ShareLinksProps) {
             aria-label={blog.article.share[key]}
             target={key === "email" || key === "whatsapp" ? undefined : "_blank"}
             rel="noopener noreferrer"
-            className="flex size-8 items-center justify-center text-ink hover:text-brand-5"
+            className={`flex size-8 items-center justify-center text-ink ${focusRingLight}`}
           >
             <svg
               aria-hidden="true"

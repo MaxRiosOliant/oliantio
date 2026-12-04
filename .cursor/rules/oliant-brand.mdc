@@ -55,7 +55,7 @@ The manual defines the brand; it does not define how to apply it on screens. So 
 - Featured titles (hero H1, big section statements only): Montserrat Alternates Black (900); the manual's outline variant only for decorative large display text, never for body or nav.
 - Secondary: Montserrat Alternates Light (300) — eyebrows, small labels, captions.
 - Thin weights render poorly on some screens (Windows, low-DPI): Montserrat Alternates 300 only at 14px or larger; never use weight 300 for body text.
-- Load with `next/font/google`, `display: 'swap'`, Latin subset, only the weights in use: Montserrat 400, 600, 700, 900; Montserrat Alternates 300, 900. No other font families.
+- Load with `next/font/google`, `display: 'swap'`, Latin subset, only the weights in use: Montserrat 400, 500, 600, 700, 900; Montserrat Alternates 300, 900. No other font families. Montserrat 500 is used for form labels and UI emphasis.
 
 ## Graphic elements
 - Allowed: the spiral/ring isotype forms, the thin line "wave" element, thin grids/hatching, all in brand greens or desaturated.

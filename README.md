@@ -41,7 +41,9 @@ npm run visual:check
 
 Output is written to `visual-checks/` (git-ignored): full-page PNGs, `contact-sheet.html`, and `axe-summary.md`. Edit the page list at the top of `scripts/visual-check.mjs`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Fonts load through `next/font`: Montserrat (400, 500, 600, 700, 900) and Montserrat Alternates (300, 900).
+
+Regenerate the favicon, Apple touch icon, and default Open Graph image from `public/brand/` with `npm run brand:images`.
 
 ## Learn More
 

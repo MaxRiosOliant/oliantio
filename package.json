@@ -13,6 +13,7 @@
     "start": "next start",
     "lint": "eslint",
     "visual:check": "node scripts/visual-check.mjs",
+    "brand:images": "node scripts/generate-brand-images.mjs",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/forms/forms.test.ts"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "playwright": "^1.65.1",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "turndown": "7.2.5",
     "typescript": "^5"

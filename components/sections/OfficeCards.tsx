@@ -19,16 +19,16 @@ type OfficeCardsProps = {
 
 export function OfficeCards({ title, offices }: OfficeCardsProps) {
   return (
-    <section className="bg-paper py-[var(--size-7rem)] text-ink">
+    <section className="bg-white py-section text-ink">
       <div className="site-container">
-        <h2 className="trim-text mb-16 max-w-[14ch] text-[length:var(--size-2-5rem)] leading-none font-black tracking-[-0.03em] text-balance">
+        <h2 className="trim-text mb-16 max-w-[14ch] text-[length:var(--size-2-5rem)] leading-none font-bold tracking-[-0.03em] text-balance">
           {title}
         </h2>
         <ul className="grid list-none gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
           {offices.map((office) => (
             <li
               key={office.city}
-              className="flex flex-col overflow-hidden rounded-2xl bg-[linear-gradient(#5ab12d,#45ab34)] text-paper"
+              className="flex flex-col overflow-hidden rounded-main border border-border bg-white text-ink"
             >
               <div className="relative aspect-[437/288] w-full">
                 <Image
@@ -40,10 +40,10 @@ export function OfficeCards({ title, offices }: OfficeCardsProps) {
                 />
               </div>
               <div className="p-6">
-                <h3 className="trim-text mb-6 text-2xl leading-[1.1] font-medium">
-                  <strong className="font-extrabold">{office.city},</strong> {office.country}
+                <h3 className="trim-text mb-6 text-2xl leading-[1.1] font-bold">
+                  <strong className="font-bold">{office.city},</strong> {office.country}
                 </h3>
-                <p className="text-base leading-6">
+                <p className="text-base leading-[1.6]">
                   <strong className="font-bold">{office.address}</strong>
                   <br />
                   {office.phone ? (

@@ -65,7 +65,7 @@ export function Honeypot() {
 
 export function FieldError({ id, message, tone = "light" }: { id: string; message?: string; tone?: "light" | "dark" }) {
   if (!message) return null
-  const color = tone === "dark" ? "text-[#ffb4b4]" : "text-[#9f1239]"
+  const color = tone === "dark" ? "text-error-on-dark" : "text-error"
   return (
     <p id={id} className={`mt-1 text-sm ${color}`}>
       {message}
@@ -82,7 +82,15 @@ export function Spinner() {
   )
 }
 
-export function FormBanner({ kind, className = "text-base" }: { kind: "success" | "error" | null; className?: string }) {
+export function FormBanner({
+  kind,
+  className = "text-base leading-[1.6]",
+  tone = "light",
+}: {
+  kind: "success" | "error" | null
+  className?: string
+  tone?: "light" | "dark"
+}) {
   if (kind === "success") {
     return (
       <p role="status" className={className}>
@@ -92,7 +100,7 @@ export function FormBanner({ kind, className = "text-base" }: { kind: "success" 
   }
   if (kind === "error") {
     return (
-      <p role="alert" className={className}>
+      <p role="alert" className={`${className} ${tone === "dark" ? "text-error-on-dark" : "text-error"}`}>
         {FORM_ERROR}
       </p>
     )

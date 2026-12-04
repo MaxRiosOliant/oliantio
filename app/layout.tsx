@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Montserrat, Raleway } from "next/font/google";
+import { Montserrat, Montserrat_Alternates } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@/components/analytics/Analytics";
 import { site } from "@/config/site";
@@ -8,19 +8,20 @@ import "./globals.css";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "900"],
   display: "swap",
   preload: true,
   adjustFontFallback: true,
   variable: "--font-montserrat",
 });
 
-const raleway = Raleway({
+const montserratAlternates = Montserrat_Alternates({
   subsets: ["latin"],
-  weight: "900",
+  weight: ["300", "900"],
   display: "swap",
   preload: true,
   adjustFontFallback: true,
-  variable: "--font-raleway",
+  variable: "--font-montserrat-alternates",
 });
 
 export const metadata: Metadata = {
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={site.locale}
-      className={`${montserrat.variable} ${raleway.variable} h-full antialiased`}
+      className={`${montserrat.variable} ${montserratAlternates.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {children}

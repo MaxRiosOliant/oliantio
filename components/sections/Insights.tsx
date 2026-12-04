@@ -12,11 +12,9 @@ function Category({ href, children }: { href: string; children: string }) {
   return (
     <Link
       href={href}
-      className="relative z-10 inline-block rounded-[0.5rem] bg-[linear-gradient(90deg,#d4a5ff,#45ab34)] p-px max-[767px]:hidden"
+      className="relative z-10 inline-block rounded-[0.5rem] border border-border bg-white px-3 py-1 text-base leading-[1.6] font-normal text-ink underline decoration-green-600 decoration-2 underline-offset-4 max-[767px]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
-      <span className="block rounded-[0.5rem] bg-white px-3 py-1 text-[1rem] leading-[1.5] font-normal text-[#333]">
-        {children}
-      </span>
+      {children}
     </Link>
   )
 }
@@ -36,7 +34,7 @@ function Author({ article }: { article: ArticleMeta }) {
       />
       <div className="flex flex-col items-start gap-2">
         <p className="trim-text text-[0.875rem] leading-[1.5] font-medium">{article.author.name}</p>
-        <p className="trim-text text-[0.875rem] leading-[1.5] text-brand-4">
+        <p className="trim-text text-sm leading-[1.6] text-green-200">
           <time dateTime={article.date}>{formatContentDate(article.date)}</time>
         </p>
       </div>
@@ -49,8 +47,11 @@ function CardBody({ article }: { article: ArticleMeta }) {
     <div className="flex min-w-0 flex-1 flex-col items-start justify-between gap-6 p-[var(--size-2rem)]">
       <div className="flex w-full flex-col items-start gap-4">
         <Category href={article.category.path}>{article.category.name}</Category>
-        <h3 className="trim-text w-full text-[1.25rem] leading-[1.1] font-semibold tracking-[0em] text-balance group-hover:underline">
-          <Link href={article.path} className="before:absolute before:inset-0">
+        <h3 className="trim-text w-full text-[1.25rem] leading-[1.1] font-bold tracking-[0em] text-balance group-hover:underline">
+          <Link
+            href={article.path}
+            className="before:absolute before:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-on-dark"
+          >
             {article.heading}
           </Link>
         </h3>
@@ -80,7 +81,7 @@ function Cover({
 
 function Featured({ article }: { article: ArticleMeta }) {
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-[1rem] bg-ink text-paper">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[1rem] bg-ink text-white">
       <Cover
         article={article}
         className="aspect-[7/3.6]"
@@ -93,7 +94,7 @@ function Featured({ article }: { article: ArticleMeta }) {
 
 function Compact({ article }: { article: ArticleMeta }) {
   return (
-    <article className="group relative flex overflow-hidden rounded-[1rem] bg-ink text-paper">
+    <article className="group relative flex overflow-hidden rounded-[1rem] bg-ink text-white">
       <Cover
         article={article}
         className="aspect-[2/3.2] w-40 shrink-0"
@@ -112,13 +113,13 @@ export function Insights({ articles }: { articles: readonly ArticleMeta[] }) {
   }
 
   return (
-    <section className="bg-[linear-gradient(#142314,#45ab34)] py-[var(--size-7rem)] text-paper">
+    <section className="bg-ink py-section text-white">
       <div className="site-container">
         <div className="flex max-w-xl flex-col gap-6">
-          <h2 className="trim-display font-display text-[length:var(--size-3rem)] leading-none font-black tracking-[0em] text-outline">
+          <h2 className="trim-display font-display text-[length:var(--size-3rem)] leading-none font-black tracking-[0em] text-white">
             {insights.title}
           </h2>
-          <p className="trim-text max-w-[40ch] text-[1.25rem] leading-[1.5] tracking-[0em]">{insights.text}</p>
+          <p className="trim-text max-w-[40ch] text-lg leading-[1.6] tracking-[0em]">{insights.text}</p>
         </div>
         <div className="mt-8 mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))] gap-4">
           <Featured article={featured} />
