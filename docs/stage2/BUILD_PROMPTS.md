@@ -8,7 +8,7 @@ The two rule files in `.cursor/rules/` apply automatically; the page copy is in 
 | --- | --- | --- | --- |
 | 0 | `stage2/audit` | Read-only audit, no code changes | Nothing to merge |
 | 1a | `stage2/visual-check` | /brand-check page (preview only) + screenshot and contrast script | As soon as it runs on a preview |
-| 1b | `stage2/brand-foundation` | Brand tokens, fonts, base components | After the visual checks and real-device pass |
+| 1b | `stage2/brand-foundation` | Brand tokens, fonts, base components | After the visual checks. Real-device pass is after merge, on production |
 | 2 | `stage2/nav-and-redirects` | New navigation, retire staff aug + Odoo, 301s, cross-link, schema | As soon as checks pass |
 | 3 | `stage2/hubspot` | Forms, newsletter and tracking to HubSpot | After HubSpot forms exist and a test lead lands |
 | 4 | `stage2/new-pages` | Solutions, Growth Systems, How we work, Delivery regions, case study | When every "(confirm)" in COPY.md is resolved |
@@ -63,7 +63,7 @@ Branch: stage2/brand-foundation. Follow .cursor/rules/oliant-brand.mdc strictly 
 6. Contrast: no green text on white or mist. The audit found green text in links, meta lines and the light footer: change all of them to ink, with green underlines for links.
 7. Do not change page copy, routes, titles or meta in this PR.
 8. Add application tokens (link-on-light, focus ring, border, hover/pressed) as the brand rules describe, and record any that are not already in docs/stage2/BRAND_APPLICATION.md as `proposed`.
-Check: lint and build pass; run Lighthouse on the preview for / and /contact-us and report CLS/LCP before vs after; run visual:check and attach the contact sheet next to the 1a baseline; zero axe colour-contrast violations. Then Oliant does the real-device pass in VISUAL_QA.md section 3 before merging; fixes from that pass go into this same PR as application-token changes.
+Check: lint and build pass; run Lighthouse on the preview for / and /contact-us and report CLS/LCP before vs after; run visual:check and attach the contact sheet next to the 1a baseline; zero axe colour-contrast violations. The real-device pass in VISUAL_QA.md section 3 happens after merge, on production; fixes from that pass go in a follow-up PR `stage2/brand-device-fixes` as application-token changes.
 ```
 
 ---

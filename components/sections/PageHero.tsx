@@ -10,13 +10,13 @@ type PageHeroProps = {
 
 export function PageHero({ title, text, cta, ctaHref }: PageHeroProps) {
   return (
-    <section className="relative -mt-[5.125rem] overflow-hidden bg-[linear-gradient(90deg,#366c2f,#2c3d2c_25%,#2c3d2c_30%,#45ab34)] py-[var(--size-10rem)] text-paper">
+    <section className="relative -mt-[5.125rem] overflow-hidden bg-ink py-[var(--size-10rem)] text-white">
       <div className="site-container relative">
         <div className="flex max-w-[43rem] flex-col items-start">
-          <h1 className="trim-display font-display text-[length:var(--size-3-5rem)] leading-none font-black tracking-[0em] whitespace-pre-line text-outline">
+          <h1 className="trim-display font-display text-[length:var(--size-3-5rem)] leading-none font-black tracking-[0em] whitespace-pre-line text-white">
             {title}
           </h1>
-          <p className="trim-text mt-6 text-[1.25rem] leading-[1.5]">{text}</p>
+          <p className="trim-text mt-6 text-lg leading-[1.6]">{text}</p>
           {cta && ctaHref ? (
             <div className="mt-[var(--size-2rem)]">
               <ButtonLink href={ctaHref}>{cta}</ButtonLink>

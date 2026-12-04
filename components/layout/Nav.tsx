@@ -6,12 +6,16 @@ import { useEffect, useId, useRef, useState } from "react"
 
 import type { NavGroup, NavItem, NavLink } from "@/config/navigation"
 import { ButtonLink } from "@/components/ui/ButtonLink"
+import { focusRingInk, focusRingLight } from "@/components/ui/focus"
 import { site } from "@/config/site"
 import { contactHrefForPath } from "@/lib/forms/topics"
+
+type NavTone = "ink" | "light"
 
 type NavProps = {
   items: readonly NavItem[]
   cta?: { href: string; label: string }
+  tone?: NavTone
 }
 
 function isCurrent(pathname: string, href: string) {
@@ -160,7 +164,7 @@ function MobileGroups({
             item={group}
             pathname={pathname}
             onNavigate={onNavigate}
-            className="block px-4 py-2 text-[1.25rem] font-semibold text-[#87bd1f]"
+            className={`block px-4 py-2 text-[1.25rem] font-semibold text-green-300 ${focusRingInk}`}
           />
           {group.links.length ? (
             <ul>
@@ -170,7 +174,7 @@ function MobileGroups({
                     item={link}
                     pathname={pathname}
                     onNavigate={onNavigate}
-                    className="block py-2 pr-4 pl-8 text-base text-paper hover:bg-paper/10 aria-[current=page]:font-semibold"
+                    className={`block py-2 pr-4 pl-8 text-base text-white hover:bg-white/10 hover:text-green-200 aria-[current=page]:font-semibold ${focusRingInk}`}
                   />
                 </li>
               ))}
@@ -182,7 +186,7 @@ function MobileGroups({
   )
 }
 
-export function Nav({ items, cta }: NavProps) {
+export function Nav({ items, cta, tone = "ink" }: NavProps) {
   const pathname = usePathname()
   const mobileId = useId()
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -231,7 +235,9 @@ export function Nav({ items, cta }: NavProps) {
   }, [mobileOpen, openMenu])
 
   const linkClass =
-    "relative z-20 inline-flex h-full items-center gap-2 px-[calc(var(--size-2rem)/2)] text-base whitespace-nowrap text-paper hover:text-[#9fc418] aria-[current=page]:font-semibold"
+    tone === "ink"
+      ? `relative z-40 inline-flex h-full items-center gap-2 px-[calc(var(--size-2rem)/2)] text-base whitespace-nowrap text-white hover:text-green-200 aria-[current=page]:font-semibold ${focusRingInk}`
+      : `relative z-40 inline-flex h-full items-center gap-2 px-[calc(var(--size-2rem)/2)] text-base whitespace-nowrap text-ink underline-offset-4 hover:underline hover:decoration-green-600 aria-[current=page]:font-semibold ${focusRingLight}`
 
   return (
     <nav aria-label="Primary" className="flex h-full min-w-0 flex-1 items-center">
@@ -291,7 +297,7 @@ export function Nav({ items, cta }: NavProps) {
                 <div
                   id={panelId}
                   hidden={!isOpen}
-                  className="fixed inset-x-0 top-0 z-0 bg-[#201e28] pt-[5.125rem] text-paper"
+                  className="fixed inset-x-0 top-0 z-20 bg-ink pt-[5.125rem] text-white"
                 >
                   <div className="site-container pt-[var(--size-3rem)] pb-[var(--size-4rem)]">
                     <div className="nav-mega grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-x-4 gap-y-[var(--size-2rem)]">
@@ -315,7 +321,7 @@ export function Nav({ items, cta }: NavProps) {
       <button
         ref={menuButtonRef}
         type="button"
-        className="relative z-10 ml-auto inline-flex size-10 flex-col items-center justify-center gap-1.5 desk:hidden"
+        className={`relative z-40 ml-auto inline-flex size-10 flex-col items-center justify-center gap-1.5 desk:hidden ${tone === "ink" ? focusRingInk : focusRingLight}`}
         aria-expanded={mobileOpen}
         aria-controls={mobileId}
         onClick={() => setMobileOpen((open) => !open)}
@@ -334,7 +340,7 @@ export function Nav({ items, cta }: NavProps) {
       <div
         id={mobileId}
         hidden={!mobileOpen}
-        className="fixed inset-x-0 top-[5.125rem] z-30 max-h-[calc(100vh-5.125rem)] overflow-auto bg-ink desk:hidden"
+        className="fixed inset-x-0 top-[5.125rem] z-20 max-h-[calc(100vh-5.125rem)] overflow-auto bg-ink desk:hidden"
       >
         <ul className="flex flex-col py-2">
           {items.map((item) => {
@@ -345,7 +351,7 @@ export function Nav({ items, cta }: NavProps) {
               <li key={key}>
                 {groups.length ? (
                   <>
-                    <div className="px-4 py-3 text-base font-semibold text-paper">{item.label}</div>
+                    <div className="px-4 py-3 text-base font-semibold text-white">{item.label}</div>
                     <MobileGroups
                       groups={groups}
                       pathname={pathname}
@@ -357,7 +363,7 @@ export function Nav({ items, cta }: NavProps) {
                     item={item}
                     pathname={pathname}
                     onNavigate={closeMenus}
-                    className="block px-4 py-3 text-base text-paper hover:bg-paper/10 aria-[current=page]:font-semibold"
+                    className={`block px-4 py-3 text-base text-white hover:bg-white/10 hover:text-green-200 aria-[current=page]:font-semibold ${focusRingInk}`}
                   />
                 )}
               </li>

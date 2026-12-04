@@ -45,7 +45,7 @@ export default async function ContentPage({ params }: PageProps<"/[slug]">) {
 
   return (
     <SiteShell
-      headerMode={page.darkHero ? "transparent" : "solid"}
+      headerMode={page.darkHero ? "ink" : "light"}
       footerTheme={page.footer}
       footerSpace={page.footer === "light" ? "none" : undefined}
     >

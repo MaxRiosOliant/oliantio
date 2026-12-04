@@ -1,22 +1,32 @@
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
-
 import Image from "next/image"
 import Link from "next/link"
 
 import { NewsletterForm } from "@/components/layout/NewsletterForm"
 import { SiteContactButton, SiteContactLink } from "@/components/layout/SiteContactLink"
 import { ButtonLink } from "@/components/ui/ButtonLink"
+import { focusRingInk, focusRingLight } from "@/components/ui/focus"
+import { GradientAccent } from "@/components/ui/GradientAccent"
 import { home } from "@/content/home"
 import { site } from "@/config/site"
 
 const footer = home.footer
 const phoneHref = `tel:${site.phone.replace(/[^\d+]/g, "")}`
-const footerLogo = readFileSync(join(process.cwd(), "public/images/home/footer-logo.svg"), "utf8")
 
-function FooterLink({ href, children }: { href: string; children: string }) {
+export type FooterTheme = "dark" | "light"
+
+function FooterLink({
+  href,
+  children,
+  theme,
+}: {
+  href: string
+  children: string
+  theme: FooterTheme
+}) {
   const className =
-    "inline-block py-2 text-base leading-6 tracking-[0em] hover:text-[#9fc418] hover:underline"
+    theme === "light"
+      ? `inline-block py-2 text-base leading-[1.6] text-link-on-light underline decoration-green-600 decoration-2 underline-offset-4 ${focusRingLight}`
+      : `inline-block py-2 text-base leading-[1.6] text-white underline-offset-4 hover:text-green-200 hover:underline ${focusRingInk}`
   if (href.startsWith("http")) {
     return (
       <a
@@ -49,8 +59,6 @@ function FooterLink({ href, children }: { href: string; children: string }) {
   )
 }
 
-export type FooterTheme = "dark" | "light"
-
 // Space between the previous section and the "Get in touch" card.
 export type FooterSpace = "none" | "small" | "main"
 
@@ -63,10 +71,9 @@ const spaceClass: Record<FooterSpace, string> = {
 export function Footer({ theme = "dark", space = "main" }: { theme?: FooterTheme; space?: FooterSpace }) {
   return (
     <footer
-      className={`overflow-x-clip ${
-        theme === "light" ? "bg-paper text-ink" : "bg-[linear-gradient(180deg,#45ab34,#142314)] text-paper"
-      }`}
+      className={`overflow-x-clip ${theme === "light" ? "bg-white text-ink" : "bg-ink text-white"}`}
     >
+      {theme === "dark" ? <GradientAccent /> : null}
       {space === "none" ? null : <div aria-hidden="true" className={spaceClass[space]} />}
       <div className="site-container relative">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))] gap-4">
@@ -74,22 +81,32 @@ export function Footer({ theme = "dark", space = "main" }: { theme?: FooterTheme
             <Link
               href="/"
               aria-label="Home Page"
-              className="inline-flex w-[15rem] shrink-0 [&_svg]:h-auto [&_svg]:w-full"
-              dangerouslySetInnerHTML={{ __html: footerLogo }}
-            />
+              className={`inline-flex w-40 max-w-full shrink-0 ${theme === "light" ? focusRingLight : focusRingInk}`}
+            >
+              <Image
+                src={theme === "light" ? "/brand/oliant-stacked.svg" : "/brand/oliant-stacked-on-dark.svg"}
+                alt=""
+                width={758}
+                height={theme === "light" ? 783 : 781}
+                unoptimized
+                className="h-auto w-full"
+              />
+            </Link>
             <nav
               aria-label="Footer"
               className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-4"
             >
               {footer.columns.map((column) => (
                 <div key={column.title}>
-                  <h4 className="trim-text mb-6 text-[1.25rem] leading-[1.1] font-extrabold tracking-[0em]">
+                  <h4 className="trim-text mb-6 text-[1.25rem] leading-[1.1] font-bold tracking-[0em]">
                     {column.title}
                   </h4>
                   <ul className="flex flex-col gap-4">
                     {column.links.map((link) => (
                       <li key={link.label} className="whitespace-nowrap">
-                        <FooterLink href={link.href}>{link.label}</FooterLink>
+                        <FooterLink href={link.href} theme={theme}>
+                          {link.label}
+                        </FooterLink>
                       </li>
                     ))}
                   </ul>
@@ -106,18 +123,18 @@ export function Footer({ theme = "dark", space = "main" }: { theme?: FooterTheme
               />
             </div>
           </div>
-          <div className="relative z-[1] rounded-tl-[3rem] bg-[#e1e3e1] px-12 py-24 text-ink max-[991px]:rounded-tr-[3rem] max-[991px]:p-12 max-[767px]:p-8">
-            <h3 className="trim-text mb-6 text-[length:var(--size-2rem)] leading-[1.1] font-black tracking-[-0.03em]">
+          <div className="relative z-[1] rounded-tl-[3rem] bg-mist px-12 py-24 text-ink max-[991px]:rounded-tr-[3rem] max-[991px]:p-12 max-[767px]:p-8">
+            <h3 className="trim-text mb-6 text-[length:var(--size-2rem)] leading-[1.1] font-bold tracking-[-0.03em]">
               {footer.formTitle}
             </h3>
-            <p className="trim-text text-[1.25rem] leading-[1.5] tracking-[0em]">{footer.formText}</p>
+            <p className="trim-text text-lg leading-[1.6] tracking-[0em]">{footer.formText}</p>
             <div className="mt-[var(--size-2rem)] flex flex-wrap items-center gap-2">
               <SiteContactButton href={footer.contactHref}>{footer.contact}</SiteContactButton>
               <ButtonLink href={footer.scheduleHref} tone="onLight">
                 {footer.schedule}
               </ButtonLink>
             </div>
-            <p className="mt-4 flex items-center gap-2 text-[1.25rem] leading-[1.5]">
+            <p className="mt-4 flex items-center gap-2 text-lg leading-[1.6]">
               <Image
                 src="/images/home/icon-phone.svg"
                 alt=""
@@ -126,11 +143,13 @@ export function Footer({ theme = "dark", space = "main" }: { theme?: FooterTheme
                 unoptimized
                 className="size-8"
               />
-              <a href={phoneHref}>{site.phone}</a>
+              <a href={phoneHref} className={`text-link-on-light underline decoration-green-600 decoration-2 underline-offset-4 ${focusRingLight}`}>
+                {site.phone}
+              </a>
             </p>
             <NewsletterForm />
             <div className="flex flex-col gap-2.5">
-              <h5 className="text-[18px] leading-[25px] font-extrabold">{footer.socialTitle}</h5>
+              <h5 className="text-lg leading-[1.6] font-bold">{footer.socialTitle}</h5>
               <ul className="flex w-[192px] items-center gap-2">
                 {footer.social.map((item) => (
                   <li key={item.label} className="flex-none max-[479px]:-mr-[3px]">
@@ -139,7 +158,7 @@ export function Footer({ theme = "dark", space = "main" }: { theme?: FooterTheme
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={item.label}
-                      className="flex size-12 items-center justify-center"
+                      className={`flex size-12 items-center justify-center ${focusRingLight}`}
                     >
                       <Image src={item.icon} alt="" width={48} height={48} unoptimized className="size-12" />
                       <span className="sr-only"> (opens in a new tab)</span>
@@ -152,7 +171,7 @@ export function Footer({ theme = "dark", space = "main" }: { theme?: FooterTheme
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-[55%] z-0 w-full bg-[#e1e3e1] max-[1050px]:hidden"
+          className="pointer-events-none absolute inset-y-0 left-[55%] z-0 w-full bg-mist max-[1050px]:hidden"
         />
       </div>
     </footer>

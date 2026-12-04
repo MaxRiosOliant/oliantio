@@ -37,7 +37,7 @@ export function ArticleByline({ article, size = "sm", bio }: ArticleBylineProps)
           {article.author.name}
         </p>
         {bio ? <div className="text-[0.875rem] leading-[1.5]">{bio}</div> : null}
-        <p className="text-[0.875rem] leading-[1.5] text-brand-4">
+        <p className="text-sm leading-[1.6] text-text-muted">
           <time dateTime={article.date}>{formatContentDate(article.date)}</time>
         </p>
       </div>

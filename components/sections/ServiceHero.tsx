@@ -1,6 +1,7 @@
 import Image from "next/image"
 
 import { ButtonLink } from "@/components/ui/ButtonLink"
+import { eyebrowClass } from "@/components/ui/Eyebrow"
 
 type ServiceHeroProps = {
   eyebrow?: string
@@ -23,19 +24,19 @@ export function ServiceHero({
   image,
 }: ServiceHeroProps) {
   return (
-    <section className="bg-paper pt-6 desk:pt-0 pb-[clamp(3rem,2.428571rem+2.857143vw,5rem)] text-ink">
+    <section className="bg-white pt-6 pb-[clamp(3rem,2.428571rem+2.857143vw,5rem)] text-ink desk:pt-0">
       <div className="site-container">
         <div className="grid items-center gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr))]">
           <div className="flex flex-col items-start">
             {eyebrow ? (
-              <p className="trim-text mb-6 text-sm leading-5 font-semibold tracking-[0.2em] text-neutral-3 uppercase">
+              <p className={`${eyebrowClass} trim-text mb-6 text-text-muted`}>
                 {eyebrow}
               </p>
             ) : null}
-            <h1 className="trim-text mb-8 text-[clamp(2.375rem,2.053571rem+1.607143vw,3.5rem)] leading-none font-black tracking-[-0.03em] text-balance">
+            <h1 className="trim-display mb-8 font-display text-[clamp(2.375rem,2.053571rem+1.607143vw,3.5rem)] leading-none font-black tracking-[-0.03em] text-balance text-ink">
               {title}
             </h1>
-            <p className="trim-text text-xl leading-normal font-medium">{text}</p>
+            <p className="trim-text text-lg leading-[1.6]">{text}</p>
             <div className="mt-8">
               <ButtonLink href={ctaHref} tone="onLight">
                 {cta}

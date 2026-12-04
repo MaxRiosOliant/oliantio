@@ -12,28 +12,41 @@
   --size-10rem: clamp(5.5rem, 4.214285714285714rem + 6.428571428571428vw, 10rem);
   --size-14rem: clamp(7rem, 5rem + 10vw, 14rem);
   --background: #ffffff;
-  --foreground: #201e28;
+  --foreground: #142314;
 }
 
 @theme inline {
   --font-sans: var(--font-montserrat), Arial, sans-serif;
-  --font-display: var(--font-raleway), Arial, sans-serif;
+  --font-display: var(--font-montserrat-alternates), Arial, sans-serif;
+  --font-eyebrow: var(--font-montserrat-alternates-light), Arial, sans-serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-ink: #201e28;
-  --color-paper: #ffffff;
-  --color-brand: #9fc418;
-  --color-brand-2: #87bd1f;
-  --color-brand-3: #71b726;
-  --color-brand-4: #5ab12d;
-  --color-brand-5: #45ab34;
-  --color-brand-6: #142314;
-  --color-neutral-1: #e1e3e1;
-  --color-neutral-2: #adb2ad;
-  --color-neutral-3: #808680;
-  --color-sky: #00b6ff;
+  --color-ink: #142314;
+  --color-white: #ffffff;
+  --color-mist: #e1e3e1;
+  --color-green-600: #45ab34;
+  --color-green-500: #5ab12d;
+  --color-green-400: #71b726;
+  --color-green-300: #8abe1f;
+  --color-green-200: #9fc418;
+
+  /* Application tokens. See docs/stage2/BRAND_APPLICATION.md. */
+  --color-link-on-light: #142314;
+  --color-focus: #142314;
+  --color-focus-on-dark: #9fc418;
+  --color-border: #808680;
+  --color-text-muted: #4f574f;
+  --color-button-hover: #5ab12d;
+  --color-button-pressed: #3f9c30;
+  --color-error: #9f1239;
+  --color-error-on-dark: #ffb4b4;
+
+  --background-image-brand-gradient: linear-gradient(90deg, #45ab34 0%, #9fc418 100%);
+
   --breakpoint-desk: 73rem;
   --radius-main: 1rem;
+  --spacing-section: clamp(4rem, 3.142857rem + 4.285714vw, 7rem);
 }
 
 @utility site-container {
@@ -42,12 +55,6 @@
     calc(100% - var(--site-margin) * 2)
   );
   margin-inline: auto;
-}
-
-@utility text-outline {
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 0.6px #ffffff;
 }
 
 /* Montserrat cap-height trim. Same 0.39em / 0.36em values the live site uses for headings and body copy. */
@@ -65,7 +72,7 @@
   }
 }
 
-/* Raleway cap-height trim, used by the outline display titles. */
+/* Montserrat Alternates cap-height trim, used by solid display titles. */
 @utility trim-display {
   display: flow-root;
   &::before {
@@ -83,19 +90,25 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-montserrat), Arial, sans-serif;
+  font-family: var(--font-sans);
   font-size: 1rem;
-  line-height: 1.5rem;
+  line-height: 1.6;
 }
 
 .nav-mega-item {
   display: flex;
-  border-bottom: 0.094rem solid #201e28e6;
+  border-bottom: 0.094rem solid var(--color-border);
   padding: 1rem calc(var(--size-2rem) / 2);
+}
+
+.nav-mega-item:focus-visible {
+  outline: 2px solid var(--color-focus-on-dark);
+  outline-offset: 2px;
 }
 
 .nav-mega a.nav-mega-item:hover {
   text-decoration: underline;
+  text-decoration-color: var(--color-green-200);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -105,14 +118,14 @@ body {
 }
 
 .nav-mega .is-green {
-  color: #87bd1f;
+  color: var(--color-green-300);
   font-size: 1.25rem;
   font-weight: 600;
 }
 
 .process-divider {
   width: 1.2px;
-  background-color: #201e28;
+  background-color: var(--color-ink);
 }
 
 .process-divider-1 {
@@ -134,19 +147,19 @@ body {
 .process-step-title {
   margin-top: 0;
   margin-bottom: 16px;
-  color: #201e28;
+  color: var(--color-ink);
   font-size: 28px;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 34px;
   letter-spacing: -0.3px;
 }
 
 .process-step-text {
   margin-bottom: 0;
-  color: #142314;
-  font-size: 20px;
+  color: var(--color-ink);
+  font-size: 18px;
   font-weight: 400;
-  line-height: 30px;
+  line-height: 1.6;
 }
 
 @media screen and (min-width: 1440px) {
@@ -193,7 +206,7 @@ body {
 
   .process-step-text {
     font-size: 16px;
-    line-height: 24px;
+    line-height: 1.6;
   }
 }
 
@@ -216,7 +229,7 @@ body {
 
   .process-step-text {
     font-size: 16px;
-    line-height: 24px;
+    line-height: 1.6;
   }
 }
 
@@ -243,7 +256,7 @@ body {
 
   .process-step-title {
     font-size: 20px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 24px;
   }
 }

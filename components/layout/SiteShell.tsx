@@ -7,7 +7,7 @@ export function SiteShell({
   children,
   footerTheme,
   footerSpace,
-  headerMode = "solid",
+  headerMode = "light",
 }: {
   children: ReactNode
   footerTheme?: FooterTheme
@@ -18,7 +18,7 @@ export function SiteShell({
     <>
       <a
         href="#main"
-        className="absolute left-4 top-4 z-50 -translate-y-24 rounded-2xl bg-paper px-3 py-2 text-ink focus:translate-y-0"
+        className="absolute top-4 left-4 z-50 -translate-y-24 rounded-main bg-white px-3 py-2 text-ink focus-visible:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Skip to main content
       </a>

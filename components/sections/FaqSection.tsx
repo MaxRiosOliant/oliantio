@@ -3,6 +3,8 @@
 import { useId, useState } from "react"
 import Link from "next/link"
 
+import { focusRingLight } from "@/components/ui/focus"
+import { linkOnLightClass } from "@/components/ui/link"
 import { faqJsonLd } from "@/lib/seo"
 
 type FaqPart = {
@@ -35,7 +37,7 @@ export function FaqSection({ title, text, items }: FaqSectionProps) {
   }))
 
   return (
-    <section className="bg-paper py-[clamp(4rem,3.142857rem+4.285714vw,7rem)] text-ink">
+    <section className="bg-white py-section text-ink">
       {answers.length > 0 ? (
         <script
           type="application/ld+json"
@@ -45,12 +47,12 @@ export function FaqSection({ title, text, items }: FaqSectionProps) {
         />
       ) : null}
       <div className="site-container">
-        <h2 className="trim-text mb-6 text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-black tracking-[-0.03em] text-balance">
+        <h2 className="trim-text mb-6 text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-bold tracking-[-0.03em] text-balance">
           {title}
         </h2>
         {text ? (
           <p
-            className={`trim-text text-base leading-6 ${items ? "mb-16" : "mb-[clamp(2.5rem,2.071429rem+2.142857vw,4rem)]"}`}
+            className={`trim-text text-base leading-[1.6] ${items ? "mb-16" : "mb-[clamp(2.5rem,2.071429rem+2.142857vw,4rem)]"}`}
           >
             {text}
           </p>
@@ -61,11 +63,11 @@ export function FaqSection({ title, text, items }: FaqSectionProps) {
               const open = openIndex === index
               const panelId = `${baseId}-${index}`
               return (
-                <div key={item.question} className="border-t border-black">
-                  <h3 className="text-base leading-[1.3] font-extrabold">
+                <div key={item.question} className="border-t border-border">
+                  <h3 className="text-base leading-[1.3] font-bold">
                     <button
                       type="button"
-                      className="flex w-full cursor-pointer items-center justify-between gap-4 py-5 pr-4 text-left"
+                      className={`flex w-full cursor-pointer items-center justify-between gap-4 py-5 pr-4 text-left ${focusRingLight}`}
                       aria-expanded={open}
                       aria-controls={panelId}
                       onClick={() => setOpenIndex(open ? -1 : index)}
@@ -75,13 +77,13 @@ export function FaqSection({ title, text, items }: FaqSectionProps) {
                     </button>
                   </h3>
                   <div id={panelId} hidden={!open} className="pr-4 pt-4 pb-5">
-                    <p className="text-base leading-6">
+                    <p className="text-base leading-[1.6]">
                       {item.parts.map((part, partIndex) =>
                         part.href ? (
                           <Link
                             key={partIndex}
                             href={part.href}
-                            className="text-ink underline"
+                            className={linkOnLightClass}
                           >
                             {part.text}
                           </Link>

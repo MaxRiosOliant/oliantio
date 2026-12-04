@@ -1,4 +1,5 @@
 import { blog } from "@/content/blog"
+import { eyebrowClass } from "@/components/ui/Eyebrow"
 import { Breadcrumbs } from "@/components/sections/Breadcrumbs"
 import type { ArticleMeta } from "@/lib/content/records"
 
@@ -20,13 +21,13 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
         ]}
       />
       <header className="site-container pt-[var(--size-10rem)] pb-6">
-        <p className="mb-8 text-[0.875rem] leading-[1.5] tracking-[0.24em] text-[#a0a1a0] uppercase">
+        <p className={`${eyebrowClass} mb-8 text-text-muted`}>
           {article.category.name}
         </p>
         <h1 className="mb-8 text-[length:var(--size-2-5rem)] leading-none font-black tracking-[-0.03em] text-balance">
           {article.heading}
         </h1>
-        <p className="max-w-[662px] text-[1.25rem] leading-[1.5]">{article.excerpt}</p>
+        <p className="max-w-[662px] text-lg leading-[1.6]">{article.excerpt}</p>
       </header>
     </>
   )

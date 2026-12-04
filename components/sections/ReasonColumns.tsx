@@ -18,14 +18,14 @@ type ReasonColumnsProps = {
 
 export function ReasonColumns({ title, text, image, items }: ReasonColumnsProps) {
   return (
-    <section className="bg-paper py-[clamp(4rem,3.142857rem+4.285714vw,7rem)] text-ink">
+    <section className="bg-white py-section text-ink">
       <div className="site-container">
         <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr))] min-[62rem]:[grid-template-columns:repeat(2,minmax(0,1fr))] min-[62rem]:gap-x-28 min-[62rem]:gap-y-8">
           <div className="min-[62rem]:col-start-1 min-[62rem]:row-start-1">
-            <h2 className="trim-text text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-black tracking-[-0.03em] text-balance">
+            <h2 className="trim-text text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-bold tracking-[-0.03em] text-balance">
               {title}
             </h2>
-            {text ? <p className="trim-text mt-6 text-base leading-6">{text}</p> : null}
+            {text ? <p className="trim-text mt-6 text-base leading-[1.6]">{text}</p> : null}
           </div>
           <div className="relative hidden aspect-square w-full overflow-hidden rounded-2xl min-[62rem]:col-start-1 min-[62rem]:row-start-2 min-[62rem]:block min-[62rem]:self-start">
             <Image
@@ -41,9 +41,9 @@ export function ReasonColumns({ title, text, image, items }: ReasonColumnsProps)
             {items.map((item) => (
               <li
                 key={item.title ?? item.text}
-                className="rounded-2xl bg-linear-to-r from-brand-5 to-sky p-[2.4px]"
+                className="rounded-main border border-border bg-white"
               >
-                <div className="h-full rounded-[0.8rem] bg-paper p-[clamp(1.75rem,1.678571rem+0.357143vw,2rem)]">
+                <div className="h-full rounded-main bg-white p-[clamp(1.75rem,1.678571rem+0.357143vw,2rem)]">
                   <Image
                     src={item.icon}
                     alt=""
@@ -53,11 +53,11 @@ export function ReasonColumns({ title, text, image, items }: ReasonColumnsProps)
                     className="mb-6 h-8 w-8"
                   />
                   {item.title ? (
-                    <h4 className="trim-text mb-6 text-2xl leading-[1.1] font-extrabold text-balance">
+                    <h4 className="trim-text mb-6 text-2xl leading-[1.1] font-bold text-balance">
                       {item.title}
                     </h4>
                   ) : null}
-                  <p className="trim-text text-base leading-6">{item.text}</p>
+                  <p className="trim-text text-base leading-[1.6]">{item.text}</p>
                 </div>
               </li>
             ))}
