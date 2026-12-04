@@ -1,0 +1,63 @@
+---
+description: Oliant brand rules (from the Oliant Brand Identity Guide 2022). Apply to every UI, styling, component and copy change.
+globs:
+alwaysApply: true
+---
+
+# Oliant brand rules
+
+Source of truth: "Manual de marca – Oliant" (Brand Identity Guide 2022). Never invent colours, fonts or logo variants that are not listed here.
+
+## Logo
+- Brand name in text: OLIANT (all caps in the logo; "Oliant" is fine in running copy).
+- Tagline locked to the logo: CONNECT DATA WITH DECISIONS. Never rewrite, translate or restyle it.
+- Approved lockups:
+  - Imagotype (isotype above the wordmark) — use for footer, About, large brand moments.
+  - Responsive / horizontal (isotype left of the wordmark) — use in the site header.
+  - Isotype alone (the spiral ring) — favicon, avatar, small marks.
+- Approved colour treatments only: full colour (green gradient isotype) on white or on Oliant Ink; desaturated (black/white line) on white or on Oliant Ink.
+- Do not recolour, stretch, rotate, outline, add shadows/glows, or place the logo on busy photos.
+- Minimum isotype size: 100 × 100 px (smallest construction size in the manual). Keep clear space around the logo at least the height of the "O" in OLIANT.
+- Use the existing logo SVGs already in the repo. If a needed lockup is missing, stop and ask; do not trace or rebuild it.
+
+## Colour tokens
+| Token | Hex | Use |
+| --- | --- | --- |
+| `--color-ink` | #142314 | Body text on light, dark section backgrounds, header text |
+| `--color-green-600` | #45ab34 | Primary brand green: buttons, accents, active states |
+| `--color-green-500` | #5ab12d | Gradient stop, hover |
+| `--color-green-400` | #71b726 | Gradient stop |
+| `--color-green-300` | #8abe1f | Gradient stop, accents on dark |
+| `--color-green-200` | #9fc418 | Lightest gradient stop, highlights on dark |
+| `--color-mist` | #e1e3e1 | Light section background, borders, dividers |
+| `--color-white` | #ffffff | Page background |
+
+Gradient (brand): from #45ab34 to #9fc418, or green into #142314 for dark hero bands.
+
+### Accessibility (mandatory, WCAG AA)
+- No brand green passes 4.5:1 on white (#45ab34 on white = 2.95:1). So on white/mist backgrounds:
+  - Body text, links and headings are Ink (#142314). Links get a green underline or green icon, not green text.
+  - Buttons: green-600 background with Ink text (5.57:1). Never white text on green.
+- On Ink backgrounds every brand green passes (5.6:1 to 8.1:1), so green text is allowed there.
+- Do not create darker "accessible" greens; stay inside the palette above.
+
+## Typography
+- Primary: Montserrat (all weights) — body copy, UI, navigation. Body 16–18 px, line-height 1.6.
+- Highlights / emphasis blocks: Montserrat Black (900).
+- Featured titles (hero H1, big section statements only): Montserrat Alternates Black (900); the manual's outline variant only for decorative large display text, never for body or nav.
+- Secondary: Montserrat Alternates Light (300) — eyebrows, small labels, captions.
+- Load with `next/font/google`, `display: 'swap'`, Latin subset, only the weights in use: Montserrat 400, 600, 700, 900; Montserrat Alternates 300, 900. No other font families.
+
+## Graphic elements
+- Allowed: the spiral/ring isotype forms, the thin line "wave" element, thin grids/hatching, all in brand greens or desaturated.
+- Use sparingly: at most one graphic element per section, as background or divider, never behind body text.
+- The manual also shows blue, purple, red and orange colourways of graphic elements; do not use them on oliant.io unless explicitly asked.
+
+## Layout and imagery (oliant.io direction)
+- Follow oliant.com's structure: text-led sections, clear H2s, cards built from words, generous white space.
+- Stock photos are not used as decoration. At most one visual per section, and only when it explains something (a diagram, a real screenshot, a team photo).
+- Alternate white and Mist section backgrounds; use Ink bands for the hero, the Oliant-family band and the final CTA.
+- Corner radius and spacing must be consistent site-wide (define once as tokens).
+
+## Tone
+Approachable, transparent, client-centric, expert without jargon. Short sentences. We say what we do and how; no hype words ("revolutionary", "cutting-edge", "world-class"). Values to reflect: diversity, opportunities, backing customers, innovation, trust and transparency, respect.
