@@ -17,11 +17,20 @@ const montserrat = Montserrat({
 
 const montserratAlternates = Montserrat_Alternates({
   subsets: ["latin"],
-  weight: ["300", "900"],
+  weight: "900",
   display: "swap",
   preload: true,
   adjustFontFallback: true,
   variable: "--font-montserrat-alternates",
+});
+
+const montserratAlternatesLight = Montserrat_Alternates({
+  subsets: ["latin"],
+  weight: "300",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: true,
+  variable: "--font-montserrat-alternates-light",
 });
 
 export const metadata: Metadata = {
@@ -40,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={site.locale}
-      className={`${montserrat.variable} ${montserratAlternates.variable} h-full antialiased`}
+      className={`${montserrat.variable} ${montserratAlternates.variable} ${montserratAlternatesLight.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {children}
