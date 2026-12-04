@@ -10,15 +10,13 @@ Source of truth: "Manual de marca – Oliant" (Brand Identity Guide 2022). Never
 
 ## Logo
 - Brand name in text: OLIANT (all caps in the logo; "Oliant" is fine in running copy).
-- Tagline locked to the logo: CONNECT DATA WITH DECISIONS. Never rewrite, translate or restyle it.
-- Approved lockups:
-  - Imagotype (isotype above the wordmark) — use for footer, About, large brand moments.
-  - Responsive / horizontal (isotype left of the wordmark) — use in the site header.
-  - Isotype alone (the spiral ring) — favicon, avatar, small marks.
-- Approved colour treatments only: full colour (green gradient isotype) on white or on Oliant Ink; desaturated (black/white line) on white or on Oliant Ink.
-- Do not recolour, stretch, rotate, outline, add shadows/glows, or place the logo on busy photos.
-- Minimum isotype size: 100 × 100 px (smallest construction size in the manual). Keep clear space around the logo at least the height of the "O" in OLIANT.
-- Use the existing logo SVGs already in the repo. If a needed lockup is missing, stop and ask; do not trace or rebuild it.
+- The tagline "CONNECT DATA WITH DECISIONS" is retired. Never use it in logos, copy, metadata or images, even though the 2022 manual shows it.
+- Use only the files in `public/brand/` (see its README): horizontal (header), stacked (footer and larger placements), isotype (small marks). Do not use the old plain-ring mark, and never rebuild, trace or recolour a logo.
+- Only the "Reduction" artwork (fewer rings) is used, at every size; the many-ring originals blur on screens. Do not add original-artwork files.
+- Approved colour treatments only: colour isotype with ink wordmark on white/mist; colour isotype with white wordmark on ink; white or black single-colour isotype.
+- Do not stretch, rotate, outline, add shadows/glows, or place the logo on busy photos.
+- Clear space around the logo: at least the height of the "O" in OLIANT.
+- If a needed lockup is missing, stop and ask.
 
 ## Colour tokens
 | Token | Hex | Use |

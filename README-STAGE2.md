@@ -7,6 +7,7 @@ Copy these files into the root of the oliant.io repository (keep the folders):
 - `docs/stage2/BUILD_PROMPTS.md` — eight prompts (0, 1a, 1b, 2–6), one branch/PR each, in order
 - `docs/stage2/VISUAL_QA.md` — how to check previews: /brand-check page, screenshot + contrast script, real-device list
 - `docs/stage2/BRAND_APPLICATION.md` — log of screen-level brand adjustments (proposed → approved by Oliant)
+- `public/brand/` — logo SVGs extracted from the brand manual (see its README)
 - `docs/stage2/COPY.md` — the only source of page copy; resolve every "(confirm)" before PR 4
 
 Commit them on a small branch (`stage2/cursor-pack`) and merge first, so every later branch has the rules.
