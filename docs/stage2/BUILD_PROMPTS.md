@@ -1,12 +1,14 @@
 # Oliant.io Stage 2 — Cursor build prompts
 
 Paste each prompt into Cursor (Agent mode) on a fresh branch, in order. Each one is one PR.
+Visual validation: `docs/stage2/VISUAL_QA.md`. Brand adjustments for screens: `docs/stage2/BRAND_APPLICATION.md`.
 The two rule files in `.cursor/rules/` apply automatically; the page copy is in `docs/stage2/COPY.md`.
 
 | # | Branch | What it does | Merge when |
 | --- | --- | --- | --- |
 | 0 | `stage2/audit` | Read-only audit, no code changes | Nothing to merge |
-| 1 | `stage2/brand-foundation` | Brand tokens, fonts, base components | As soon as preview looks right |
+| 1a | `stage2/visual-check` | /brand-check page (preview only) + screenshot and contrast script | As soon as it runs on a preview |
+| 1b | `stage2/brand-foundation` | Brand tokens, fonts, base components | After the visual checks and real-device pass |
 | 2 | `stage2/nav-and-redirects` | New navigation, retire staff aug + Odoo, 301s, cross-link, schema | As soon as checks pass |
 | 3 | `stage2/hubspot` | Forms, newsletter and tracking to HubSpot | After HubSpot forms exist and a test lead lands |
 | 4 | `stage2/new-pages` | Solutions, Growth Systems, How we work, Delivery regions, case study | When every "(confirm)" in COPY.md is resolved |
@@ -32,11 +34,24 @@ Do not change any files. Produce docs/stage2/AUDIT.md (this is the only file you
 Finish with a list of risks or surprises.
 ```
 
-Review AUDIT.md before running prompt 1.
+Review AUDIT.md before running prompt 1a.
 
 ---
 
-## Prompt 1 — Brand foundation
+## Prompt 1a — Visual check tools
+
+```
+Branch: stage2/visual-check. Follow both rule files and docs/stage2/VISUAL_QA.md.
+1. Create app route /brand-check: rendered only when VERCEL_ENV !== 'production' (return notFound() in production), robots noindex, excluded from the sitemap. Build it with the site's current tokens and components so it shows today's state; PR 1b will update it automatically by using the same tokens. Contents exactly as listed in VISUAL_QA.md section 1. Compute contrast ratios at runtime from the CSS variables (WCAG relative luminance) and show pass/fail for normal and large text.
+2. Add devDependencies @playwright/test and @axe-core/playwright. Create scripts/visual-check.mjs and the npm script "visual:check" as described in VISUAL_QA.md section 2: BASE_URL and optional VERCEL_BYPASS env vars (send x-vercel-protection-bypass and x-vercel-set-bypass-cookie headers when set), five viewports, page list at the top of the script, wait for fonts (document.fonts.ready) before each screenshot, full-page PNGs, contact-sheet.html, axe-summary.md with colour-contrast first. Do not install browsers in CI; document `npx playwright install chromium webkit` in the README.
+3. Run chromium for all viewports and webkit for the two phone viewports (closer to iPhone Safari).
+4. Add visual-checks/ to .gitignore. Do not add the script to the CI build.
+Check: lint and build pass; /brand-check returns 200 on the preview and 404 on a production build (VERCEL_ENV=production next build && next start); run visual:check against the preview and attach the contact sheet and axe summary to the PR as today's baseline.
+```
+
+---
+
+## Prompt 1b — Brand foundation
 
 ```
 Branch: stage2/brand-foundation. Follow .cursor/rules/oliant-brand.mdc strictly and use docs/stage2/AUDIT.md.
@@ -47,7 +62,8 @@ Branch: stage2/brand-foundation. Follow .cursor/rules/oliant-brand.mdc strictly 
 5. Header uses the horizontal logo lockup; footer uses the imagotype with the tagline. Use the existing SVGs only.
 6. Contrast: no green text on white or mist; links on light backgrounds are ink with a green underline.
 7. Do not change page copy, routes, titles or meta in this PR.
-Check: lint and build pass; run Lighthouse on the preview for / and /contact-us and report CLS/LCP before vs after; list every page you visually checked.
+8. Add application tokens (link-on-light, focus ring, border, hover/pressed) as the brand rules describe, and record any that are not already in docs/stage2/BRAND_APPLICATION.md as `proposed`.
+Check: lint and build pass; run Lighthouse on the preview for / and /contact-us and report CLS/LCP before vs after; run visual:check and attach the contact sheet next to the 1a baseline; zero axe colour-contrast violations. Then Oliant does the real-device pass in VISUAL_QA.md section 3 before merging; fixes from that pass go into this same PR as application-token changes.
 ```
 
 ---
@@ -65,7 +81,7 @@ Branch: stage2/nav-and-redirects. Follow both rule files; use AUDIT.md for paths
 6. Footer: add "Part of Oliant. For distributed QA operations, visit Oliant.com." linking to https://www.oliant.com/?utm_source=oliant.io&utm_medium=referral&utm_campaign=oliant-family (rel="noopener"). Same company line, phone and address as today.
 7. Organization JSON-LD: name OLIANT, legalName Oliant LLC, url https://www.oliant.io, sameAs includes https://www.oliant.com plus existing social profiles.
 8. Do not touch the homepage or QA page <title>.
-Check: lint and build pass; curl -I on each retired URL on the preview returns a single 301 hop to the right destination; the sitemap no longer lists retired URLs; no internal links point at retired URLs (grep).
+Check: lint and build pass; curl -I on each retired URL on the preview returns a single 301 hop to the right destination; the sitemap no longer lists retired URLs; no internal links point at retired URLs (grep). Run visual:check on the preview and attach the contact sheet and axe summary.
 ```
 
 ---
@@ -101,7 +117,7 @@ Branch: stage2/new-pages. Follow both rule files. Use docs/stage2/COPY.md as the
 5. Repoint the staff augmentation 301 to /how-we-work. Turn the nav flag from PR 2 ON.
 6. Link GCP and AWS technology pages to the Gmail case study. Add each new page to the sitemap with a lastmod.
 7. Each new page: one H1, canonical URL, OG tags, breadcrumb JSON-LD, internal links to two related solutions and to /contact-us.
-Check: lint and build pass; every new URL returns 200 on the preview; no placeholder text; Lighthouse SEO and accessibility = 100 on each new page.
+Check: lint and build pass; every new URL returns 200 on the preview; no placeholder text; Lighthouse SEO and accessibility = 100 on each new page. Run visual:check on the preview and attach the contact sheet and axe summary.
 ```
 
 ---
@@ -112,7 +128,8 @@ Check: lint and build pass; every new URL returns 200 on the preview; no placeho
 Branch: stage2/homepage. Follow both rule files. Build the homepage from the "Homepage" section of docs/stage2/COPY.md, in this order: hero (ink band), problem, four solutions (TextCards), how we work (4 steps), proof (cases that exist + the partner line), where we deliver, Oliant-family band (ink) linking to Oliant.com with the UTM link, final CTA + newsletter.
 Use the new meta title and description from COPY.md. Remove the old "Unlock Your Potential" content, the generic service cards and the old "Why work with us" block. Keep the blog teaser, showing the latest posts.
 No more than one visual on the whole page above the proof section, and it must be the brand isotype or graphic element, not a photo.
-Check: lint and build pass; LCP and CLS on the preview no worse than the current production homepage; one H1; JSON-LD valid.
+Check: lint and build pass; LCP and CLS on the preview no worse than the current production homepage; one H1; JSON-LD valid. Run visual:check on the preview and attach the contact sheet and axe summary.
+Before merging, Oliant repeats the real-device pass (VISUAL_QA.md section 3) on the homepage.
 Do not merge before 2026-12-21.
 ```
 
@@ -122,6 +139,7 @@ Do not merge before 2026-12-21.
 
 ```
 Branch: stage2/qa-reframe. Keep the URL and, until told otherwise, the current <title>. Replace the intro with the "QA page intro" text in COPY.md, add the Oliant.com box ("Need a dedicated QA team?") with the UTM link, and link to /solutions/ai-quality. Leave the rest of the page as it is.
+Check: lint and build pass; run visual:check on the preview for the QA page.
 ```
 
 ---

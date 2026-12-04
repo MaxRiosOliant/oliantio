@@ -35,17 +35,28 @@ Source of truth: "Manual de marca – Oliant" (Brand Identity Guide 2022). Never
 Gradient (brand): from #45ab34 to #9fc418, or green into #142314 for dark hero bands.
 
 ### Accessibility (mandatory, WCAG AA)
-- No brand green passes 4.5:1 on white (#45ab34 on white = 2.95:1). So on white/mist backgrounds:
+- No brand green passes 4.5:1 on white (#45ab34 on white = 2.95:1). Default on white/mist backgrounds:
   - Body text, links and headings are Ink (#142314). Links get a green underline or green icon, not green text.
   - Buttons: green-600 background with Ink text (5.57:1). Never white text on green.
 - On Ink backgrounds every brand green passes (5.6:1 to 8.1:1), so green text is allowed there.
-- Do not create darker "accessible" greens; stay inside the palette above.
+- Any other combination must pass AA (4.5:1 body, 3:1 for text ≥ 24px or ≥ 18.66px bold, and 3:1 for UI borders, icons and focus rings).
+
+## Brand tokens vs application tokens
+The manual defines the brand; it does not define how to apply it on screens. So there are two layers:
+- **Brand tokens** (the table above, fonts, logo lockups): fixed. Never change them.
+- **Application tokens** (e.g. `--color-link-on-light`, `--color-focus`, `--color-border`, hover/pressed states, text sizes per breakpoint, a derived darker or lighter shade of a brand green): may be added or adjusted to fix contrast or rendering on real devices, with these limits:
+  1. Derived colours keep the hue of a brand green or of Ink; only lightness/saturation move.
+  2. Every application token is defined once in the theme, named for its job, and used through that name.
+  3. Every addition or change is recorded in `docs/stage2/BRAND_APPLICATION.md` (what, why, where it was seen, contrast ratio, screenshot) with status `proposed`. Only Oliant changes it to `approved`.
+  4. A `proposed` token can ship to a preview, never to production.
+- If something looks wrong on a device and the fix would change a brand token or a logo, stop and ask instead.
 
 ## Typography
 - Primary: Montserrat (all weights) — body copy, UI, navigation. Body 16–18 px, line-height 1.6.
 - Highlights / emphasis blocks: Montserrat Black (900).
 - Featured titles (hero H1, big section statements only): Montserrat Alternates Black (900); the manual's outline variant only for decorative large display text, never for body or nav.
 - Secondary: Montserrat Alternates Light (300) — eyebrows, small labels, captions.
+- Thin weights render poorly on some screens (Windows, low-DPI): Montserrat Alternates 300 only at 14px or larger; never use weight 300 for body text.
 - Load with `next/font/google`, `display: 'swap'`, Latin subset, only the weights in use: Montserrat 400, 600, 700, 900; Montserrat Alternates 300, 900. No other font families.
 
 ## Graphic elements

@@ -42,3 +42,9 @@ alwaysApply: true
 - Keep PRs small and in the given order. Do not start the next prompt's scope inside the current PR.
 - Content lives in /content as MD/MDX with Zod-validated frontmatter; extend the schemas rather than bypassing them.
 - Careers link (oliant.factorialhr.com) stays in the main navigation.
+
+## Visual validation (every PR that changes UI)
+- Run `npm run visual:check` against the PR's Vercel preview URL (see `docs/stage2/VISUAL_QA.md`) and attach the contact sheet and the axe report summary to the PR description.
+- Check the `/brand-check` page on the preview for any token or component you touched.
+- List in the PR description every entry added to `docs/stage2/BRAND_APPLICATION.md`.
+- A PR with any axe "color-contrast" violation or any `proposed` application token is not ready to merge.
