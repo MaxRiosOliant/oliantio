@@ -26,8 +26,13 @@ npm run visual:check
 - Output: `visual-checks/<date>-<branch>/` with PNGs, `contact-sheet.html` (all screenshots in a grid, one row per page) and `axe-summary.md` (violations grouped by rule, colour-contrast first).
 - `visual-checks/` is git-ignored; attach the contact sheet and summary to the PR.
 
-## 3. Real devices (before merging PR 1b and PR 5)
-Emulators don't show colour and font rendering faithfully. Check the preview on:
+## 3. Real devices
+Emulators don't show colour and font rendering faithfully.
+
+Brand foundation (PR 1b): the real-device pass happens after merge, on production. Fixes go in a follow-up PR `stage2/brand-device-fixes` as application-token changes.
+Homepage (PR 5): still on the preview, before that PR merges.
+
+Check:
 - [ ] an iPhone (Safari), at full and at low brightness
 - [ ] an Android phone (Chrome)
 - [ ] a Windows laptop (Chrome or Edge), at 100% and 125% display scaling: thin weights and small text
