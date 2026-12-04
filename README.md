@@ -18,6 +18,29 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
+## Visual check
+
+`/brand-check` renders on local dev and preview deployments. A production build (`VERCEL_ENV=production`) returns 404, and the route is `noindex` and left out of the sitemap.
+
+Install the screenshot browsers once on your machine (they are not installed in CI):
+
+```bash
+npx playwright install chromium webkit
+```
+
+Then run the screenshot and contrast audit. `BASE_URL` is required. Set `VERCEL_BYPASS` when the preview is behind Vercel Deployment Protection; the script sends `x-vercel-protection-bypass` and `x-vercel-set-bypass-cookie`.
+
+```bash
+BASE_URL=http://localhost:3000 npm run visual:check
+```
+
+```powershell
+$env:BASE_URL = "http://localhost:3000"
+npm run visual:check
+```
+
+Output is written to `visual-checks/` (git-ignored): full-page PNGs, `contact-sheet.html`, and `axe-summary.md`. Edit the page list at the top of `scripts/visual-check.mjs`.
+
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More
