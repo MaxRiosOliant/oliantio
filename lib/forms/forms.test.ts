@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { beforeEach, describe, it } from "node:test"
+import { afterEach, beforeEach, describe, it } from "node:test"
 
 import { BUSINESS_UNIT } from "../../config/hubspot.ts"
 import { submitHubSpotForm, type HubSpotSubmission } from "../hubspot.ts"
@@ -169,7 +169,27 @@ function contactPayload(extra: Record<string, unknown> = {}) {
   })
 }
 
+const stubbedEnv = new Map<string, string | undefined>()
+
+function stubEnv(name: string, value: string | undefined) {
+  if (!stubbedEnv.has(name)) stubbedEnv.set(name, process.env[name])
+  if (value === undefined) delete process.env[name]
+  else process.env[name] = value
+}
+
+function unstubAllEnvs() {
+  for (const [name, value] of stubbedEnv) {
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
+  }
+  stubbedEnv.clear()
+}
+
 describe("contact us", { concurrency: 1 }, () => {
+  afterEach(() => {
+    unstubAllEnvs()
+  })
+
   it("returns field errors and does not send when the email is invalid", async () => {
     const sent: FormEmail[] = []
     const response = await handleContact(
@@ -348,30 +368,26 @@ describe("contact us", { concurrency: 1 }, () => {
 
   it("resolves the contact form id from HUBSPOT_FORM_CONTACT", async () => {
     const formId = "11111111-1111-4111-8111-111111111111"
-    assert.equal(contactFormId({ HUBSPOT_FORM_CONTACT: `  "${formId}"  ` } as NodeJS.ProcessEnv), formId)
-    assert.equal(contactFormId({} as NodeJS.ProcessEnv), "")
+    stubEnv("HUBSPOT_FORM_CONTACT", `  "${formId}"  `)
+    assert.equal(contactFormId(), formId)
 
-    const previous = process.env.HUBSPOT_FORM_CONTACT
-    process.env.HUBSPOT_FORM_CONTACT = formId
+    stubEnv("HUBSPOT_FORM_CONTACT", undefined)
+    assert.equal(contactFormId(), "")
+
+    stubEnv("HUBSPOT_FORM_CONTACT", formId)
     const submissions: HubSpotSubmission[] = []
-    try {
-      const response = await handleContact(
-        post("http://local/api/forms/contact-us", contactPayload()),
-        now,
-        acceptedHubSpot(submissions),
-      )
-      assert.equal(response.status, 200)
-      assert.equal(submissions[0]?.formGuid, formId)
-      assert.equal(submissions[0]?.formIdEnv, "HUBSPOT_FORM_CONTACT")
-    } finally {
-      if (previous === undefined) delete process.env.HUBSPOT_FORM_CONTACT
-      else process.env.HUBSPOT_FORM_CONTACT = previous
-    }
+    const response = await handleContact(
+      post("http://local/api/forms/contact-us", contactPayload()),
+      now,
+      acceptedHubSpot(submissions),
+    )
+    assert.equal(response.status, 200)
+    assert.equal(submissions[0]?.formGuid, formId)
+    assert.equal(submissions[0]?.formIdEnv, "HUBSPOT_FORM_CONTACT")
   })
 
   it("emails the lead when HUBSPOT_FORM_CONTACT is missing", async () => {
-    const previous = process.env.HUBSPOT_FORM_CONTACT
-    delete process.env.HUBSPOT_FORM_CONTACT
+    stubEnv("HUBSPOT_FORM_CONTACT", undefined)
     const emails: FormEmail[] = []
     const logged: string[] = []
     const write = console.error
@@ -400,8 +416,6 @@ describe("contact us", { concurrency: 1 }, () => {
       assert.match(logged.join("\n"), /Missing HubSpot form id: HUBSPOT_FORM_CONTACT is missing/)
     } finally {
       console.error = write
-      if (previous === undefined) delete process.env.HUBSPOT_FORM_CONTACT
-      else process.env.HUBSPOT_FORM_CONTACT = previous
     }
   })
 
