@@ -2,16 +2,15 @@ import { hubspotAccount } from "../config/hubspot.ts"
 import { oneLine, safePageUrl } from "./forms/email.ts"
 
 /**
- * Server-only HubSpot Forms client. The private app token is read from
- * HUBSPOT_PRIVATE_APP_TOKEN. Do not import this module from a client component.
+ * Server-only HubSpot Forms client. This account rejects private app tokens,
+ * so submits use the unauthenticated Forms API. Do not import this module from
+ * a client component.
  *
  * HubSpot's Forms reference lists https://api.hsforms.com, which is hublet na1.
  * This portal's tracking code sets hublet na2, and GET
  * https://api.hsforms.com/embed/v3/form/246357902/{formGuid} answers 307 to
  * forms-na2.hsforms.com. Submits for a hublet other than na1 go to
- * https://api-{hublet}.hsforms.com. A public submit on api.hsforms.com also
- * returned 200 for this portal on 2026-12-05, so the default host does not
- * currently reject it; the regional host is the one the account lives on.
+ * https://api-{hublet}.hsforms.com.
  */
 
 export const HUBSPOT_TIMEOUT_MS = 8_000
@@ -49,7 +48,6 @@ export type HubSpotSubmission = {
 
 export type HubSpotConfig = {
   portalId: string
-  token: string
   region: string
 }
 
@@ -65,11 +63,9 @@ export function hubSpotFormsHost(region: string = hubspotAccount.region) {
 
 export function readHubSpotConfig(env: NodeJS.ProcessEnv = process.env): HubSpotConfig | null {
   const portalId = env.HUBSPOT_PORTAL_ID?.trim() ?? ""
-  const token = env.HUBSPOT_PRIVATE_APP_TOKEN?.trim() ?? ""
-  if (!PORTAL_ID.test(portalId) || !token) return null
+  if (!PORTAL_ID.test(portalId)) return null
   return {
     portalId,
-    token,
     region: env.HUBSPOT_REGION?.trim() || hubspotAccount.region,
   }
 }
@@ -115,11 +111,11 @@ export function formContext(cookieHeader: string | null, pageUrl: string, pageNa
   return context
 }
 
-function scrub(message: string, token: string) {
-  return message.replaceAll(token, "[token]").replace(/\s+/g, " ").trim().slice(0, 500)
+function scrub(message: string) {
+  return message.replace(/\s+/g, " ").trim().slice(0, 500)
 }
 
-function errorDetail(status: number, text: string, token: string) {
+function errorDetail(status: number, text: string) {
   let detail = text
   try {
     const parsed = JSON.parse(text) as {
@@ -134,7 +130,7 @@ function errorDetail(status: number, text: string, token: string) {
   } catch {
     detail = text
   }
-  return scrub(detail, token) || `HTTP ${status}`
+  return scrub(detail) || `HTTP ${status}`
 }
 
 async function postOnce(
@@ -142,7 +138,7 @@ async function postOnce(
   config: HubSpotConfig,
   fetchImpl: typeof fetch,
 ): Promise<HubSpotResult> {
-  const url = `${hubSpotFormsHost(config.region)}/submissions/v3/integration/secure/submit/${config.portalId}/${submission.formGuid}`
+  const url = `${hubSpotFormsHost(config.region)}/submissions/v3/integration/submit/${config.portalId}/${submission.formGuid}`
   const payload: {
     fields: HubSpotField[]
     context: HubSpotContext
@@ -162,7 +158,6 @@ async function postOnce(
       cache: "no-store",
       signal: AbortSignal.timeout(HUBSPOT_TIMEOUT_MS),
       headers: {
-        authorization: `Bearer ${config.token}`,
         "content-type": "application/json",
       },
       body: JSON.stringify(payload),
@@ -180,11 +175,11 @@ async function postOnce(
     return {
       ok: false,
       status: response.status,
-      message: errorDetail(response.status, text, config.token),
+      message: errorDetail(response.status, text),
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "HubSpot submit failed"
-    return { ok: false, status: 0, message: scrub(message, config.token) }
+    return { ok: false, status: 0, message: scrub(message) }
   }
 }
 
