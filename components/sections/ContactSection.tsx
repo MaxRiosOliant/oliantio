@@ -10,6 +10,7 @@ import { buttonClassName, ButtonLink } from "@/components/ui/ButtonLink"
 import { checkboxClass, checkboxMarkClass, fieldClassName } from "@/components/ui/field"
 import { linkOnLightClass } from "@/components/ui/link"
 import { site } from "@/config/site"
+import { leadNeedOptions } from "@/lib/forms/lead-need"
 import { formNames } from "@/lib/forms/messages"
 import { contactTopics, isContactTopic } from "@/lib/forms/topics"
 
@@ -25,6 +26,7 @@ type ContactSectionProps = {
   nameLabel: string
   emailLabel: string
   companyLabel: string
+  leadNeedLabel: string
   topicLabel: string
   messageLabel: string
   consent: string
@@ -63,6 +65,7 @@ export function ContactSection({
   nameLabel,
   emailLabel,
   companyLabel,
+  leadNeedLabel,
   topicLabel,
   messageLabel,
   consent,
@@ -77,20 +80,27 @@ export function ContactSection({
   const { fieldErrors, sending, submit: send, banner } = useFormSubmit(formNames.contact)
   const topicFromUrl = useSyncExternalStore(subscribeToTopic, topicFromLocation, topicFromServer)
   const [chosen, setChosen] = useState<string | null>(null)
+  const [leadNeed, setLeadNeed] = useState("")
   const topic = chosen ?? topicFromUrl
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    await send("/api/forms/contact-us", {
-      name: String(data.get("name") ?? ""),
-      email: String(data.get("email") ?? ""),
-      company: String(data.get("company") ?? ""),
-      topic: String(data.get("topic") ?? ""),
-      message: String(data.get("message") ?? ""),
-      consent: data.get("consent") === "on",
-      hp_field: String(data.get("hp_field") ?? ""),
-    })
+    const selectedNeed = String(data.get("leadNeed") ?? "")
+    await send(
+      "/api/forms/contact-us",
+      {
+        name: String(data.get("name") ?? ""),
+        email: String(data.get("email") ?? ""),
+        company: String(data.get("company") ?? ""),
+        leadNeed: selectedNeed,
+        topic: String(data.get("topic") ?? ""),
+        message: String(data.get("message") ?? ""),
+        consent: data.get("consent") === "on",
+        hp_field: String(data.get("hp_field") ?? ""),
+      },
+      { lead_need: selectedNeed },
+    )
   }
 
   const messageDescribedBy = [
@@ -148,6 +158,40 @@ export function ContactSection({
                 className={fieldClass}
               />
               <FieldError id="contact-company-error" message={fieldErrors.company} />
+            </label>
+            <label className="block">
+              <span className="font-medium">{leadNeedLabel}</span>
+              <span className="relative block">
+                <select
+                  name="leadNeed"
+                  required
+                  value={leadNeed}
+                  onChange={(event) => setLeadNeed(event.target.value)}
+                  aria-invalid={fieldErrors.leadNeed ? true : undefined}
+                  aria-describedby={fieldErrors.leadNeed ? "contact-lead-need-error" : undefined}
+                  className={`${fieldClass} appearance-none pr-8 ${leadNeed ? "" : "text-text-muted"} [&_option]:text-ink`}
+                >
+                  <option value="" disabled>
+                    Select one
+                  </option>
+                  {leadNeedOptions.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="pointer-events-none absolute top-1/2 right-0 size-5 -translate-y-1/2"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
+              <FieldError id="contact-lead-need-error" message={fieldErrors.leadNeed} />
             </label>
             <label className="block">
               <span className="font-medium">{topicLabel}</span>

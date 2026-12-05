@@ -7,14 +7,21 @@ Voice: approachable, transparent, plain. No numbers or client names that are not
 
 ## Shared
 
+**`business_unit` (every oliant.io form):** `ai_automation`
+The HubSpot label is "AI Automation & Operations". Send the internal value. HubSpot rejects the label.
+
 **Contact form — "What would you like help with?" (`lead_need`)**
-- Automate a workflow
-- Make an AI feature reliable
-- Human review and operations
-- Rebuild our growth funnel
-- A dedicated QA team *(routes to the Oliant.com owner in HubSpot)*
-- Engineering project (web, MVP, custom)
-- Something else
+Send the internal value. HubSpot rejects the label.
+
+| Option | `lead_need` |
+| --- | --- |
+| Automate a workflow | `automate_workflow` |
+| Make an AI feature reliable | `ai_reliability` |
+| Human review and operations | `human_operations` |
+| Rebuild our growth funnel | `growth_funnel` |
+| A dedicated QA team *(routes to the Oliant.com owner in HubSpot)* | `qa_team` |
+| Engineering project (web, MVP, custom) | `engineering_project` |
+| Something else | `other` |
 
 **Primary CTA label:** Book a workflow review
 **Footer line:** Part of Oliant. For distributed QA operations, visit Oliant.com.

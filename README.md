@@ -45,6 +45,14 @@ Fonts load through `next/font`: Montserrat (400, 500, 600, 700, 900) and Montser
 
 Regenerate the favicon, Apple touch icon, and default Open Graph image from `public/brand/` with `npm run brand:images`.
 
+## Environment
+
+Copy `.env.example` to `.env.local`. Leave values empty in the example. The GA4 measurement id `G-TRJ5D6DPZ8` lives in `config/site.ts`, not in an environment variable.
+
+Form submits go to HubSpot. `HUBSPOT_REGION=na2` sends them to `api-na2.hsforms.com`. Resend receives the same payload only when HubSpot fails. Campaign Monitor is not called; `lib/forms/newsletter.ts` documents the subscriber export.
+
+`NEXT_PUBLIC_HUBSPOT_MEETINGS_URL` is the Schedule a call link. The HubSpot tracking snippet and GA4 load on production only, and GA4 waits for analytics consent from HubSpot's cookie banner.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -1,3 +1,12 @@
+/**
+ * Campaign Monitor subscriber API, kept for the one-time export.
+ * The newsletter handler does not call this module.
+ *
+ * Active subscribers, including the date they subscribed:
+ * GET https://api.createsend.com/api/v3.3/lists/{CAMPAIGN_MONITOR_LIST_ID}/active.json
+ * Basic auth is CAMPAIGN_MONITOR_API_KEY as the username and "x" as the password.
+ * Import those addresses into the oliant.io HubSpot subscription list, then cancel Campaign Monitor.
+ */
 function requiredEnv(name: string) {
   const value = process.env[name]?.trim()
   if (!value) {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { trackEvent } from "@/lib/analytics"
 import { FORM_ERROR, FORM_SUCCESS } from "@/lib/forms/messages"
+import { captureBrowserUtm, readBrowserUtm } from "@/lib/forms/utm"
 
 type Status = "idle" | "sending" | "success" | "error"
 
@@ -16,18 +17,25 @@ export function useFormSubmit(formName: string) {
     startedAt.current = Date.now()
   }, [])
 
-  async function submit(endpoint: string, fields: Record<string, string | boolean>) {
+  async function submit(
+    endpoint: string,
+    fields: Record<string, string | boolean>,
+    analytics?: Record<string, string>,
+  ) {
     setStatus("sending")
     setFieldErrors({})
 
     try {
+      captureBrowserUtm()
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...fields,
+          ...readBrowserUtm(),
           startedAt: startedAt.current,
           pageUrl: window.location.href,
+          pageName: document.title,
         }),
       })
       const data = (await response.json().catch(() => null)) as {
@@ -39,7 +47,11 @@ export function useFormSubmit(formName: string) {
         return
       }
       setStatus("success")
-      trackEvent("generate_lead", { form_name: formName })
+      const params: Record<string, string> = { form_name: formName }
+      for (const [key, value] of Object.entries(analytics ?? {})) {
+        if (value) params[key] = value
+      }
+      trackEvent("generate_lead", params)
     } catch {
       setFieldErrors({})
       setStatus("error")
