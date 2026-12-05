@@ -42,8 +42,9 @@ export async function deliverLead(
   }
 
   if (!result.ok) {
+    const body = result.body !== undefined ? ` body=${result.body}` : ""
     console.error(
-      `hubspot submit failed status=${result.status} message=${result.message} errors=${JSON.stringify(result.errors ?? [])}`,
+      `hubspot submit failed status=${result.status} message=${result.message}${body} errors=${JSON.stringify(result.errors ?? [])}`,
     )
     try {
       await send(email)
@@ -52,7 +53,11 @@ export async function deliverLead(
       console.error(`form error ${message}`)
       return jsonError(500)
     }
+    return jsonOk()
   }
 
+  console.info(
+    `hubspot submit ok status=${result.status} form=…${result.formId.slice(-6)} host=${result.host}`,
+  )
   return jsonOk()
 }

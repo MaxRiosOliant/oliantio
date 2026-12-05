@@ -60,8 +60,8 @@ export type HubSpotFieldError = {
 }
 
 export type HubSpotResult =
-  | { ok: true; status: number }
-  | { ok: false; status: number; message: string; errors?: HubSpotFieldError[] }
+  | { ok: true; status: number; host: string; formId: string }
+  | { ok: false; status: number; message: string; errors?: HubSpotFieldError[]; body?: string }
 
 export function hubSpotFormsHost(region: string = hubspotAccount.region) {
   const hublet = region.trim().toLowerCase() || hubspotAccount.region
@@ -133,6 +133,20 @@ function scrub(message: string) {
   return message.replace(/\s+/g, " ").trim().slice(0, 500)
 }
 
+/** One log line. Collapses whitespace, then keeps the first 200 characters. */
+function bodySnippet(text: string) {
+  return text.replace(/\s+/g, " ").trim().slice(0, 200)
+}
+
+function isJsonObject(text: string) {
+  try {
+    const parsed = JSON.parse(text) as unknown
+    return typeof parsed === "object" && parsed !== null
+  } catch {
+    return false
+  }
+}
+
 function fieldErrors(text: string): HubSpotFieldError[] {
   try {
     const parsed = JSON.parse(text) as { errors?: unknown }
@@ -170,7 +184,8 @@ async function postOnce(
   config: HubSpotConfig,
   fetchImpl: typeof fetch,
 ): Promise<HubSpotResult> {
-  const url = `${hubSpotFormsHost(config.region)}/submissions/v3/integration/submit/${config.portalId}/${submission.formGuid}`
+  const host = hubSpotFormsHost(config.region)
+  const url = `${host}/submissions/v3/integration/submit/${config.portalId}/${submission.formGuid}`
   const payload: {
     fields: HubSpotField[]
     context: HubSpotContext
@@ -195,22 +210,21 @@ async function postOnce(
       body: JSON.stringify(payload),
     })
 
-    if (response.status >= 300 && response.status < 400) {
-      return { ok: false, status: response.status, message: "HubSpot returned a redirect" }
-    }
-
-    if (response.status >= 200 && response.status < 300) {
-      return { ok: true, status: response.status }
-    }
-
     const text = await response.text().catch(() => "")
-    const errors = fieldErrors(text)
-    return {
-      ok: false,
-      status: response.status,
-      message: errorDetail(response.status, text, errors),
-      errors,
+    const body = bodySnippet(text)
+    if (response.status === 200 && isJsonObject(text)) {
+      return { ok: true, status: 200, host, formId: submission.formGuid }
     }
+
+    const json = isJsonObject(text)
+    const errors = json ? fieldErrors(text) : []
+    const message =
+      response.status >= 300 && response.status < 400
+        ? "HubSpot returned a redirect"
+        : json
+          ? errorDetail(response.status, text, errors)
+          : "HubSpot response was not JSON"
+    return { ok: false, status: response.status, message, errors, body }
   } catch (error) {
     const message = error instanceof Error ? error.message : "HubSpot submit failed"
     return { ok: false, status: 0, message: scrub(message) }

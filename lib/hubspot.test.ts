@@ -59,7 +59,12 @@ describe("HubSpot forms host", () => {
     }
 
     const result = await submitHubSpotForm(submission(), config, fetchImpl)
-    assert.deepEqual(result, { ok: true, status: 200 })
+    assert.deepEqual(result, {
+      ok: true,
+      status: 200,
+      host: "https://api-na2.hsforms.com",
+      formId: formGuid,
+    })
     assert.equal(calls.length, 2)
     assert.equal(calls[0]?.url, submitUrl)
     assert.equal(calls[0]?.init.signal instanceof AbortSignal, true)
@@ -102,8 +107,67 @@ describe("HubSpot forms host", () => {
     }
     const redirected = await submitHubSpotForm(submission(), config, redirecting)
     assert.equal(redirected.ok, false)
-    if (!redirected.ok) assert.equal(redirected.status, 307)
+    if (!redirected.ok) {
+      assert.equal(redirected.status, 307)
+      assert.equal(redirected.body, "")
+    }
     assert.equal(calls, 1)
+  })
+
+  it("accepts only an HTTP 200 JSON body", async () => {
+    const html = `<!DOCTYPE html><html><body>${"x".repeat(400)}</body></html>`
+    const page: typeof fetch = async () =>
+      new Response(html, { status: 200, headers: { "content-type": "text/html" } })
+    const notJson = await submitHubSpotForm(submission(), config, page)
+    assert.equal(notJson.ok, false)
+    if (!notJson.ok) {
+      assert.equal(notJson.status, 200)
+      assert.equal(notJson.message, "HubSpot response was not JSON")
+      assert.equal(notJson.body?.length, 200)
+      assert.equal(notJson.body, html.replace(/\s+/g, " ").trim().slice(0, 200))
+    }
+
+    const created: typeof fetch = async () => jsonResponse(201, { inlineMessage: "" })
+    const createdResult = await submitHubSpotForm(submission(), config, created)
+    assert.equal(createdResult.ok, false)
+    if (!createdResult.ok) assert.equal(createdResult.status, 201)
+
+    let calls = 0
+    const moved: typeof fetch = async () => {
+      calls += 1
+      return new Response("<html>moved</html>", { status: 302 })
+    }
+    const redirect = await submitHubSpotForm(submission(), config, moved)
+    assert.equal(redirect.ok, false)
+    if (!redirect.ok) {
+      assert.equal(redirect.status, 302)
+      assert.equal(redirect.message, "HubSpot returned a redirect")
+      assert.equal(redirect.body, "<html>moved</html>")
+    }
+    assert.equal(calls, 1)
+  })
+
+  it("posts to the na2 integration URL for portal 246357902", async () => {
+    const formId = "e2e73fb7-0595-4080-81de-6987ee26827e"
+    const urls: string[] = []
+    const fetchImpl: typeof fetch = async (url) => {
+      urls.push(String(url))
+      return jsonResponse(200, { inlineMessage: "" })
+    }
+    const result = await submitHubSpotForm(
+      submission({ formGuid: formId, formIdEnv: "HUBSPOT_FORM_CONTACT" }),
+      readHubSpotConfig({ NODE_ENV: "test" }),
+      fetchImpl,
+    )
+    assert.deepEqual(result, {
+      ok: true,
+      status: 200,
+      host: "https://api-na2.hsforms.com",
+      formId,
+    })
+    assert.deepEqual(urls, [
+      `https://api-na2.hsforms.com/submissions/v3/integration/submit/246357902/${formId}`,
+    ])
   })
 
   it("reads a portal id and does not require a private app token", () => {

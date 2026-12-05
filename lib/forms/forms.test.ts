@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { afterEach, beforeEach, describe, it } from "node:test"
 
 import { BUSINESS_UNIT } from "../../config/hubspot.ts"
-import { submitHubSpotForm, type HubSpotSubmission } from "../hubspot.ts"
+import { readHubSpotConfig, submitHubSpotForm, type HubSpotSubmission } from "../hubspot.ts"
 import { contactFormId, handleContact } from "./contact.ts"
 import { formSubject, safePageUrl, type FormEmail } from "./email.ts"
 import { publicMeetingsUrl } from "./meetings.ts"
@@ -384,6 +384,66 @@ describe("contact us", { concurrency: 1 }, () => {
     assert.equal(response.status, 200)
     assert.equal(submissions[0]?.formGuid, formId)
     assert.equal(submissions[0]?.formIdEnv, "HUBSPOT_FORM_CONTACT")
+
+    const posted = "e2e73fb7-0595-4080-81de-6987ee26827e"
+    stubEnv("HUBSPOT_FORM_CONTACT", posted)
+    const urls: string[] = []
+    const info: string[] = []
+    const write = console.info
+    console.info = (...args: unknown[]) => {
+      info.push(args.map(String).join(" "))
+    }
+    try {
+      const logged = await handleContact(post("http://local/api/forms/contact-us", contactPayload()), now, {
+        submitHubSpot: (submission) => {
+          assert.equal(submission.formGuid, posted)
+          assert.equal(submission.formIdEnv, "HUBSPOT_FORM_CONTACT")
+          return submitHubSpotForm(submission, readHubSpotConfig({ NODE_ENV: "test" }), async (url) => {
+            urls.push(String(url))
+            return Response.json({ inlineMessage: "" })
+          })
+        },
+      })
+      assert.equal(logged.status, 200)
+      assert.deepEqual(urls, [
+        `https://api-na2.hsforms.com/submissions/v3/integration/submit/246357902/${posted}`,
+      ])
+      assert.deepEqual(info, [
+        "hubspot submit ok status=200 form=…26827e host=https://api-na2.hsforms.com",
+      ])
+      assert.equal(info.some((line) => line.includes("jane@example.com") || line.includes("Jane Doe")), false)
+    } finally {
+      console.info = write
+    }
+  })
+
+  it("emails the lead when HubSpot returns a non-JSON 200", async () => {
+    stubEnv("HUBSPOT_FORM_CONTACT", "e2e73fb7-0595-4080-81de-6987ee26827e")
+    const emails: FormEmail[] = []
+    const logged: string[] = []
+    const write = console.error
+    console.error = (...args: unknown[]) => {
+      logged.push(args.map(String).join(" "))
+    }
+    try {
+      const response = await handleContact(post("http://local/api/forms/contact-us", contactPayload()), now, {
+        submitHubSpot: (submission) =>
+          submitHubSpotForm(submission, readHubSpotConfig({ NODE_ENV: "test" }), async () => {
+            return new Response("<html>blocked</html>", { status: 200 })
+          }),
+        sendEmail: async (message) => {
+          emails.push(message)
+        },
+      })
+      assert.equal(response.status, 200)
+      assert.equal(emails.length, 1)
+      assert.equal(logged.length, 1)
+      assert.match(logged[0] ?? "", /hubspot submit failed status=200 /)
+      assert.match(logged[0] ?? "", /body=<html>blocked<\/html>/)
+      assert.doesNotMatch(logged[0] ?? "", /jane@example.com/)
+    } finally {
+      console.error = write
+    }
   })
 
   it("emails the lead when HUBSPOT_FORM_CONTACT is missing", async () => {
@@ -450,7 +510,12 @@ function acceptedHubSpot(submissions: HubSpotSubmission[], emails: FormEmail[] =
   return {
     submitHubSpot: async (submission: HubSpotSubmission) => {
       submissions.push(submission)
-      return { ok: true as const, status: 200 }
+      return {
+        ok: true as const,
+        status: 200,
+        host: "https://api-na2.hsforms.com",
+        formId: submission.formGuid,
+      }
     },
     sendEmail: async (message: FormEmail) => {
       emails.push(message)
