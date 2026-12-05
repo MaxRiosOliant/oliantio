@@ -6,6 +6,7 @@ import { deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
 import { formBody, formSubject, type FormEmail } from "./email.ts"
 import { admit, jsonError } from "./http.ts"
 import { leadNeedLabel } from "./lead-need.ts"
+import { personNameFields } from "./name.ts"
 import { contactSchema, fieldErrorsFrom, type ContactInput } from "./schema.ts"
 
 export function contactFields(data: ContactInput) {
@@ -40,7 +41,7 @@ export function contactSubmission(data: ContactInput, cookieHeader: string | nul
     formIdEnv: "HUBSPOT_FORM_CONTACT",
     fields: hubspotFields([
       { name: "email", value: data.email },
-      { name: "firstname", value: data.name },
+      ...personNameFields(data.name),
       { name: "company", value: data.company },
       { name: "message", value: data.message, multiline: true },
       { name: "business_unit", value: BUSINESS_UNIT },

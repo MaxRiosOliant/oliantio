@@ -6,6 +6,7 @@ import { deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
 import { formBody, formSubject, type FormEmail } from "./email.ts"
 import { admit, jsonError } from "./http.ts"
 import { formNames } from "./messages.ts"
+import { personNameFields } from "./name.ts"
 import { scheduleSchema, fieldErrorsFrom, type ScheduleInput } from "./schema.ts"
 
 export function scheduleFields(data: ScheduleInput) {
@@ -36,7 +37,7 @@ export function scheduleSubmission(data: ScheduleInput, cookieHeader: string | n
     formGuid: formGuid("HUBSPOT_FORM_SCHEDULE"),
     fields: hubspotFields([
       { name: "email", value: data.email },
-      { name: "firstname", value: data.name },
+      ...personNameFields(data.name),
       { name: "message", value: scheduleMessage(data), multiline: true },
       { name: "business_unit", value: BUSINESS_UNIT },
       { name: "utm_source", value: data.utm_source },

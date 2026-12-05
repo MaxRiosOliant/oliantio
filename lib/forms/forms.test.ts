@@ -124,6 +124,37 @@ describe("schedule a call", () => {
     assert.doesNotMatch(email.text, /hp_field/)
   })
 
+  it("splits the schedule name and omits a missing lastname", async () => {
+    const full: HubSpotSubmission[] = []
+    await handleSchedule(
+      post(
+        "http://local/api/forms/schedule-a-call",
+        ready({
+          name: "  Jane   Middle Doe  ",
+          email: "jane@example.com",
+          message: "We need a team.",
+          topic: "QA & Testing",
+        }),
+      ),
+      now,
+      acceptedHubSpot(full),
+    )
+    assert.equal(full[0]?.fields.find((field) => field.name === "firstname")?.value, "Jane")
+    assert.equal(full[0]?.fields.find((field) => field.name === "lastname")?.value, "Middle Doe")
+
+    const given: HubSpotSubmission[] = []
+    await handleSchedule(
+      post(
+        "http://local/api/forms/schedule-a-call",
+        ready({ name: " Jane ", email: "jane@example.com", message: "We need a team." }),
+      ),
+      now,
+      acceptedHubSpot(given),
+    )
+    assert.equal(given[0]?.fields.find((field) => field.name === "firstname")?.value, "Jane")
+    assert.equal(given[0]?.fields.some((field) => field.name === "lastname"), false)
+  })
+
   it("uses the email in the subject when the name is blank", async () => {
     const sent: FormEmail[] = []
     await handleSchedule(
@@ -356,11 +387,12 @@ describe("contact us", { concurrency: 1 }, () => {
     assert.ok(submission)
     assert.equal(submission.fields.find((field) => field.name === "business_unit")?.value, "ai_automation")
     assert.equal(submission.fields.find((field) => field.name === "lead_need")?.value, "automate_workflow")
-    assert.equal(submission.fields.find((field) => field.name === "firstname")?.value, "Jane Doe")
+    assert.equal(submission.fields.find((field) => field.name === "firstname")?.value, "Jane")
+    assert.equal(submission.fields.find((field) => field.name === "lastname")?.value, "Doe")
     assert.equal(submission.fields.find((field) => field.name === "utm_source")?.value, "google")
     assert.equal(submission.fields.find((field) => field.name === "utm_campaign")?.value, "spring")
     assert.equal(submission.fields.some((field) => field.value === "AI Automation & Operations"), false)
-    assert.equal(submission.fields.some((field) => field.name === "topic" || field.name === "lastname"), false)
+    assert.equal(submission.fields.some((field) => field.name === "topic"), false)
     assert.equal(submission.context.hutk, "0123456789abcdef0123456789abcdef")
     assert.equal(submission.context.pageUri, "https://www.oliant.io/contact-us")
     assert.equal(submission.context.pageName, "Contact Us")
@@ -393,7 +425,8 @@ describe("contact us", { concurrency: 1 }, () => {
       }
       assert.deepEqual(payload.fields, [
         { objectTypeId: "0-1", name: "email", value: "jane@example.com" },
-        { objectTypeId: "0-1", name: "firstname", value: "Jane Doe" },
+        { objectTypeId: "0-1", name: "firstname", value: "Jane" },
+        { objectTypeId: "0-1", name: "lastname", value: "Doe" },
         { objectTypeId: "0-1", name: "company", value: "A & B" },
         { objectTypeId: "0-1", name: "message", value: "We need a team for a new product." },
         { objectTypeId: "0-1", name: "business_unit", value: "ai_automation" },
