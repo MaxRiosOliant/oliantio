@@ -1,5 +1,5 @@
-import { BUSINESS_UNIT, hubspotAccount } from "../../config/hubspot.ts"
-import { formContext, formGuid, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
+import { BUSINESS_UNIT } from "../../config/hubspot.ts"
+import { formContext, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
 
 import { hiddenEmailFields } from "./attribution.ts"
 import { deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
@@ -29,9 +29,15 @@ export function buildContactEmail(data: ContactInput, submittedAt: Date): FormEm
   }
 }
 
+/** Contact Us form id. Reads HUBSPOT_FORM_CONTACT and nothing else. */
+export function contactFormId(env: NodeJS.ProcessEnv = process.env) {
+  return (env.HUBSPOT_FORM_CONTACT ?? "").trim().replace(/^['"]|['"]$/g, "").trim()
+}
+
 export function contactSubmission(data: ContactInput, cookieHeader: string | null): HubSpotSubmission {
   return {
-    formGuid: formGuid("HUBSPOT_FORM_CONTACT") || hubspotAccount.contactFormId,
+    formGuid: contactFormId(),
+    formIdEnv: "HUBSPOT_FORM_CONTACT",
     fields: hubspotFields([
       { name: "email", value: data.email },
       { name: "firstname", value: data.name },

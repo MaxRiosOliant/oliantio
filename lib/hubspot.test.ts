@@ -132,6 +132,14 @@ describe("HubSpot forms host", () => {
     assert.equal(missing.ok, false)
     const badId = await submitHubSpotForm(submission({ formGuid: "not-a-guid" }), config, fetchImpl)
     assert.equal(badId.ok, false)
+    if (!badId.ok) assert.equal(badId.message, "Missing HubSpot form id")
+    const named = await submitHubSpotForm(
+      submission({ formGuid: "", formIdEnv: "HUBSPOT_FORM_CONTACT" }),
+      config,
+      fetchImpl,
+    )
+    assert.equal(named.ok, false)
+    if (!named.ok) assert.equal(named.message, "Missing HubSpot form id: HUBSPOT_FORM_CONTACT is missing")
     assert.equal(calls, 0)
   })
 

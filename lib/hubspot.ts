@@ -41,6 +41,8 @@ export type HubSpotLegalConsent = {
 
 export type HubSpotSubmission = {
   formGuid: string
+  /** Env var the form id was read from. Used only in the failure log. */
+  formIdEnv?: string
   fields: HubSpotField[]
   context: HubSpotContext
   legalConsentOptions?: HubSpotLegalConsent
@@ -116,6 +118,15 @@ export function formContext(cookieHeader: string | null, pageUrl: string, pageNa
   const name = oneLine(pageName).slice(0, 300)
   if (name) context.pageName = name
   return context
+}
+
+function missingFormIdMessage(submission: HubSpotSubmission) {
+  const name = submission.formIdEnv
+  if (!name) return "Missing HubSpot form id"
+  const problem = submission.formGuid
+    ? `is not a form id (length ${submission.formGuid.length})`
+    : "is missing"
+  return `Missing HubSpot form id: ${name} ${problem}`
 }
 
 function scrub(message: string) {
@@ -215,7 +226,7 @@ export async function submitHubSpotForm(
     return { ok: false, status: 0, message: "Missing HubSpot configuration" }
   }
   if (!FORM_GUID.test(submission.formGuid)) {
-    return { ok: false, status: 0, message: "Missing HubSpot form id" }
+    return { ok: false, status: 0, message: missingFormIdMessage(submission) }
   }
 
   const first = await postOnce(submission, config, fetchImpl)
