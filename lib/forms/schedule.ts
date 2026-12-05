@@ -1,7 +1,13 @@
-import { formBody, formSubject, sendFormEmail, type FormEmail } from "./email.ts"
-import { handleEmailForm } from "./email-form.ts"
+import { BUSINESS_UNIT } from "../../config/hubspot.ts"
+import { formContext, formGuid, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
+
+import { hiddenEmailFields } from "./attribution.ts"
+import { deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
+import { formBody, formSubject, type FormEmail } from "./email.ts"
+import { admit, jsonError } from "./http.ts"
 import { formNames } from "./messages.ts"
-import { scheduleSchema, type ScheduleInput } from "./schema.ts"
+import { personNameFields } from "./name.ts"
+import { scheduleSchema, fieldErrorsFrom, type ScheduleInput } from "./schema.ts"
 
 export function scheduleFields(data: ScheduleInput) {
   return [
@@ -9,6 +15,7 @@ export function scheduleFields(data: ScheduleInput) {
     { label: "Email Address", value: data.email },
     { label: "How can I help you?", value: data.message },
     { label: "What service are you interested in?", value: data.topic },
+    ...hiddenEmailFields(data),
   ]
 }
 
@@ -20,12 +27,48 @@ export function buildScheduleEmail(data: ScheduleInput, submittedAt: Date): Form
   }
 }
 
+function scheduleMessage(data: ScheduleInput) {
+  if (!data.topic) return data.message
+  return `${data.message}\n\nService: ${data.topic}`
+}
+
+export function scheduleSubmission(data: ScheduleInput, cookieHeader: string | null): HubSpotSubmission {
+  return {
+    formGuid: formGuid("HUBSPOT_FORM_SCHEDULE"),
+    fields: hubspotFields([
+      { name: "email", value: data.email },
+      ...personNameFields(data.name),
+      { name: "message", value: scheduleMessage(data), multiline: true },
+      { name: "business_unit", value: BUSINESS_UNIT },
+      { name: "utm_source", value: data.utm_source },
+      { name: "utm_medium", value: data.utm_medium },
+      { name: "utm_campaign", value: data.utm_campaign },
+    ]),
+    context: formContext(cookieHeader, data.pageUrl, data.pageName),
+  }
+}
+
 export function handleSchedule(
   request: Request,
   now = Date.now(),
-  send: (message: FormEmail) => Promise<void> = sendFormEmail,
+  delivery?: FormDelivery | ((message: FormEmail) => Promise<void>),
 ) {
-  return handleEmailForm(request, now, scheduleSchema, buildScheduleEmail, send)
+  return submitSchedule(request, now, resolveDelivery(delivery))
+}
+
+async function submitSchedule(request: Request, now: number, delivery: FormDelivery) {
+  const admission = await admit(request, now)
+  if (admission.type === "done") return admission.response
+
+  const parsed = scheduleSchema.safeParse(admission.body)
+  if (!parsed.success) return jsonError(400, fieldErrorsFrom(parsed.error))
+
+  const data = parsed.data
+  return deliverLead(
+    scheduleSubmission(data, request.headers.get("cookie")),
+    buildScheduleEmail(data, new Date(now)),
+    delivery,
+  )
 }
 
 export function POST(request: Request) {

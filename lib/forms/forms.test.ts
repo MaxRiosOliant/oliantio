@@ -1,25 +1,33 @@
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync } from "node:fs"
-import path from "node:path"
-import { beforeEach, describe, it } from "node:test"
+import { readFileSync } from "node:fs"
+import { afterEach, beforeEach, describe, it } from "node:test"
 
-import { handleContact } from "./contact.ts"
+import { BUSINESS_UNIT } from "../../config/hubspot.ts"
+import { readHubSpotConfig, submitHubSpotForm, type HubSpotSubmission } from "../hubspot.ts"
+import { contactFormId, handleContact } from "./contact.ts"
 import { formSubject, safePageUrl, type FormEmail } from "./email.ts"
+import { publicMeetingsUrl } from "./meetings.ts"
 import { FORM_ERROR, formNames } from "./messages.ts"
 import { subscriberAccepted } from "./newsletter.ts"
 import { handleSchedule } from "./schedule.ts"
 import { RATE_LIMIT, resetRateLimit } from "./spam.ts"
-import { handleNewsletter } from "./subscribe.ts"
-import { contactHrefForPath, contactTopicSlugs } from "./topics.ts"
+import { handleNewsletter, NEWSLETTER_CONSENT_TEXT } from "./subscribe.ts"
+import { captureLandingUtm, readLandingUtm } from "./utm.ts"
 
 const now = Date.parse("2026-11-21T18:00:00.000Z")
 
-function post(url: string, body: unknown, ip = "203.0.113.10") {
+function post(
+  url: string,
+  body: unknown,
+  ip = "203.0.113.10",
+  extraHeaders: Record<string, string> = {},
+) {
   return new Request(url, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       "x-forwarded-for": ip,
+      ...extraHeaders,
     },
     body: typeof body === "string" ? body : JSON.stringify(body),
   })
@@ -110,9 +118,41 @@ describe("schedule a call", () => {
     assert.match(email.text, /Email Address: jane@example.com/)
     assert.match(email.text, /How can I help you\?: We need a team\./)
     assert.match(email.text, /What service are you interested in\?: QA & Testing/)
+    assert.match(email.text, new RegExp(`business_unit: ${BUSINESS_UNIT}`))
     assert.match(email.text, /Page: https:\/\/www\.oliant\.io\/schedule-a-call\?ref=home/)
     assert.match(email.text, /Submitted: 2026-11-21T18:00:00.000Z/)
     assert.doesNotMatch(email.text, /hp_field/)
+  })
+
+  it("splits the schedule name and omits a missing lastname", async () => {
+    const full: HubSpotSubmission[] = []
+    await handleSchedule(
+      post(
+        "http://local/api/forms/schedule-a-call",
+        ready({
+          name: "  Jane   Middle Doe  ",
+          email: "jane@example.com",
+          message: "We need a team.",
+          topic: "QA & Testing",
+        }),
+      ),
+      now,
+      acceptedHubSpot(full),
+    )
+    assert.equal(full[0]?.fields.find((field) => field.name === "firstname")?.value, "Jane")
+    assert.equal(full[0]?.fields.find((field) => field.name === "lastname")?.value, "Middle Doe")
+
+    const given: HubSpotSubmission[] = []
+    await handleSchedule(
+      post(
+        "http://local/api/forms/schedule-a-call",
+        ready({ name: " Jane ", email: "jane@example.com", message: "We need a team." }),
+      ),
+      now,
+      acceptedHubSpot(given),
+    )
+    assert.equal(given[0]?.fields.find((field) => field.name === "firstname")?.value, "Jane")
+    assert.equal(given[0]?.fields.some((field) => field.name === "lastname"), false)
   })
 
   it("uses the email in the subject when the name is blank", async () => {
@@ -152,7 +192,7 @@ function contactPayload(extra: Record<string, unknown> = {}) {
     name: "Jane Doe",
     email: "jane@example.com",
     company: "Acme",
-    topic: "qa-testing",
+    leadNeed: "engineering_project",
     message: "We need a team for a new product.",
     consent: true,
     pageUrl: "https://www.oliant.io/contact-us",
@@ -160,7 +200,27 @@ function contactPayload(extra: Record<string, unknown> = {}) {
   })
 }
 
-describe("contact us", () => {
+const stubbedEnv = new Map<string, string | undefined>()
+
+function stubEnv(name: string, value: string | undefined) {
+  if (!stubbedEnv.has(name)) stubbedEnv.set(name, process.env[name])
+  if (value === undefined) delete process.env[name]
+  else process.env[name] = value
+}
+
+function unstubAllEnvs() {
+  for (const [name, value] of stubbedEnv) {
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
+  }
+  stubbedEnv.clear()
+}
+
+describe("contact us", { concurrency: 1 }, () => {
+  afterEach(() => {
+    unstubAllEnvs()
+  })
+
   it("returns field errors and does not send when the email is invalid", async () => {
     const sent: FormEmail[] = []
     const response = await handleContact(
@@ -177,11 +237,11 @@ describe("contact us", () => {
     assert.equal(sent.length, 0)
   })
 
-  it("requires a name, a topic, consent, and a message of at least 20 characters", async () => {
+  it("requires a name, a need, consent, and a message of at least 20 characters", async () => {
     const response = await handleContact(
       post(
         "http://local/api/forms/contact-us",
-        contactPayload({ name: "  ", topic: "", message: "a".repeat(19), consent: false }),
+        contactPayload({ name: "  ", leadNeed: "", message: "a".repeat(19), consent: false }),
       ),
       now,
       async () => {},
@@ -189,13 +249,13 @@ describe("contact us", () => {
     const body = await response.json()
     assert.equal(response.status, 400)
     assert.match(body.fieldErrors.name, /required/i)
-    assert.match(body.fieldErrors.topic, /select/i)
+    assert.match(body.fieldErrors.leadNeed, /help with/i)
     assert.match(body.fieldErrors.message, /20/)
     assert.match(body.fieldErrors.consent, /Privacy Policy/)
   })
 
-  it("rejects a message over 2000 characters and a topic outside the list", async () => {
-    const response = await handleContact(
+  it("rejects a message over 2000 characters and ignores the retired topic field", async () => {
+    const tooLong = await handleContact(
       post(
         "http://local/api/forms/contact-us",
         contactPayload({ topic: "Spam", message: "a".repeat(2001) }),
@@ -203,9 +263,20 @@ describe("contact us", () => {
       now,
       async () => {},
     )
-    const body = await response.json()
-    assert.match(body.fieldErrors.topic, /select/i)
-    assert.match(body.fieldErrors.message, /2000/)
+    const tooLongBody = await tooLong.json()
+    assert.equal(tooLongBody.fieldErrors.topic, undefined)
+    assert.match(tooLongBody.fieldErrors.message, /2000/)
+
+    const sent: FormEmail[] = []
+    const ignored = await handleContact(
+      post("http://local/api/forms/contact-us", contactPayload({ topic: "Spam" })),
+      now,
+      async (message) => {
+        sent.push(message)
+      },
+    )
+    assert.equal(ignored.status, 200)
+    assert.doesNotMatch(sent[0]?.text ?? "", /What can we help with/)
   })
 
   it("allows a blank company and emails every labeled field", async () => {
@@ -215,8 +286,7 @@ describe("contact us", () => {
         "http://local/api/forms/contact-us",
         contactPayload({
           company: undefined,
-          topic: "cloud",
-          pageUrl: "https://www.oliant.io/contact-us?topic=cloud",
+          pageUrl: "https://www.oliant.io/contact-us",
         }),
       ),
       now,
@@ -228,14 +298,18 @@ describe("contact us", () => {
     assert.equal(sent.length, 1)
     const email = sent[0]
     assert.equal(email.replyTo, "jane@example.com")
-    assert.equal(email.subject, "[oliant.io] Contact: Cloud (Google Cloud, AWS, Azure) — Jane Doe")
+    assert.equal(email.subject, "[oliant.io] Contact: Engineering project (web, MVP, custom) — Jane Doe")
     assert.match(email.text, /Name: Jane Doe/)
     assert.match(email.text, /Work email: jane@example.com/)
     assert.match(email.text, /Company: \n/)
-    assert.match(email.text, /What can we help with\?: Cloud \(Google Cloud, AWS, Azure\)/)
+    assert.match(email.text, /What would you like help with\?: Engineering project \(web, MVP, custom\)/)
+    assert.match(email.text, /lead_need: engineering_project/)
+    assert.match(email.text, new RegExp(`business_unit: ${BUSINESS_UNIT}`))
+    assert.doesNotMatch(email.text, /AI Automation & Operations/)
+    assert.doesNotMatch(email.text, /What can we help with/)
     assert.match(email.text, /Message: We need a team for a new product\./)
     assert.match(email.text, /Consent: Yes/)
-    assert.match(email.text, /Page: https:\/\/www\.oliant\.io\/contact-us\?topic=cloud/)
+    assert.match(email.text, /Page: https:\/\/www\.oliant\.io\/contact-us/)
     assert.match(email.text, /Submitted: 2026-11-21T18:00:00.000Z/)
     assert.doesNotMatch(email.text, /hp_field/)
   })
@@ -254,7 +328,7 @@ describe("contact us", () => {
     )
     assert.equal(sent[0].subject.includes("\n"), false)
     assert.equal(sent[0].subject.includes("\r"), false)
-    assert.equal(sent[0].subject, `[oliant.io] Contact: QA & Testing — Jane Bcc: x`)
+    assert.equal(sent[0].subject, `[oliant.io] Contact: Engineering project (web, MVP, custom) — Jane Bcc: x`)
   })
 
   it("accepts a filled honeypot without sending", async () => {
@@ -287,87 +361,308 @@ describe("contact us", () => {
     assert.equal(body.message, FORM_ERROR)
     assert.deepEqual(body.fieldErrors, {})
   })
-})
 
-function publishedServicePaths() {
-  const directory = path.join(process.cwd(), "content", "services")
-  const docs = readdirSync(directory)
-    .filter((file) => file.endsWith(".mdx"))
-    .map((file) => {
-      const text = readFileSync(path.join(directory, file), "utf8")
-      const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ""
-      return {
-        slug: /^slug:\s*(\S+)/m.exec(frontmatter)?.[1],
-        parent: /^parent:\s*(\S+)/m.exec(frontmatter)?.[1],
-      }
-    })
-  const parents = new Set(docs.flatMap((doc) => (doc.parent ? [doc.parent] : [])))
-  return docs.flatMap((doc) => {
-    if (!doc.slug || parents.has(doc.slug)) return []
-    return [doc.parent ? `/services/${doc.parent}/${doc.slug}` : `/services/${doc.slug}`]
+  it("sends business_unit and lead_need to HubSpot and does not email", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const emails: FormEmail[] = []
+    const response = await handleContact(
+      post(
+        "http://local/api/forms/contact-us",
+        contactPayload({
+          leadNeed: "automate_workflow",
+          utm_source: "google",
+          utm_medium: "cpc",
+          utm_campaign: "spring",
+          pageName: "Contact Us",
+        }),
+        "203.0.113.77",
+        { cookie: "hubspotutk=0123456789abcdef0123456789abcdef" },
+      ),
+      now,
+      acceptedHubSpot(submissions, emails),
+    )
+    assert.equal(response.status, 200)
+    assert.equal(emails.length, 0)
+    const submission = submissions[0]
+    assert.ok(submission)
+    assert.equal(submission.fields.find((field) => field.name === "business_unit")?.value, "ai_automation")
+    assert.equal(submission.fields.find((field) => field.name === "lead_need")?.value, "automate_workflow")
+    assert.equal(submission.fields.find((field) => field.name === "firstname")?.value, "Jane")
+    assert.equal(submission.fields.find((field) => field.name === "lastname")?.value, "Doe")
+    assert.equal(submission.fields.find((field) => field.name === "utm_source")?.value, "google")
+    assert.equal(submission.fields.find((field) => field.name === "utm_campaign")?.value, "spring")
+    assert.equal(submission.fields.some((field) => field.value === "AI Automation & Operations"), false)
+    assert.equal(submission.fields.some((field) => field.name === "topic"), false)
+    assert.equal(submission.context.hutk, "0123456789abcdef0123456789abcdef")
+    assert.equal(submission.context.pageUri, "https://www.oliant.io/contact-us")
+    assert.equal(submission.context.pageName, "Contact Us")
   })
-}
 
-describe("contact topic links", () => {
-  it("preselects a topic from each published service page", () => {
-    const paths = publishedServicePaths()
-    assert.equal(paths.length > 0, true)
-    for (const servicePath of paths) {
-      const href = contactHrefForPath(servicePath)
-      const topic = new URL(href, "https://www.oliant.io").searchParams.get("topic")
-      assert.equal(topic !== null && (contactTopicSlugs as readonly string[]).includes(topic), true, servicePath)
+  it("posts business_unit as ai_automation with no HTML escaping", async () => {
+    stubEnv("HUBSPOT_FORM_CONTACT", "e2e73fb7-0595-4080-81de-6987ee26827e")
+    const bodies: string[] = []
+    const write = console.info
+    console.info = () => {}
+    try {
+      const response = await handleContact(
+        post(
+          "http://local/api/forms/contact-us",
+          contactPayload({ leadNeed: "engineering_project", company: "A &amp; B" }),
+        ),
+        now,
+        {
+          submitHubSpot: (submission) =>
+            submitHubSpotForm(submission, readHubSpotConfig({ NODE_ENV: "test" }), async (_url, init) => {
+              bodies.push(String(init?.body ?? ""))
+              return Response.json({ inlineMessage: "" })
+            }),
+        },
+      )
+      assert.equal(response.status, 200)
+      const raw = bodies[0] ?? ""
+      const payload = JSON.parse(raw) as {
+        fields: { objectTypeId: string; name: string; value: string }[]
+      }
+      assert.deepEqual(payload.fields, [
+        { objectTypeId: "0-1", name: "email", value: "jane@example.com" },
+        { objectTypeId: "0-1", name: "firstname", value: "Jane" },
+        { objectTypeId: "0-1", name: "lastname", value: "Doe" },
+        { objectTypeId: "0-1", name: "company", value: "A & B" },
+        { objectTypeId: "0-1", name: "message", value: "We need a team for a new product." },
+        { objectTypeId: "0-1", name: "business_unit", value: "ai_automation" },
+        { objectTypeId: "0-1", name: "lead_need", value: "engineering_project" },
+      ])
+      assert.equal(raw.includes("&amp;"), false)
+      assert.equal(raw.includes("AI Automation"), false)
+    } finally {
+      console.info = write
     }
   })
 
-  it("leaves the topic off pages that are not a service", () => {
-    assert.equal(contactHrefForPath("/contact-us"), "/contact-us")
-    assert.equal(contactHrefForPath("/about-us"), "/contact-us")
-    assert.equal(contactHrefForPath("/"), "/contact-us")
+  it("resolves the contact form id from HUBSPOT_FORM_CONTACT", async () => {
+    const formId = "11111111-1111-4111-8111-111111111111"
+    stubEnv("HUBSPOT_FORM_CONTACT", `  "${formId}"  `)
+    assert.equal(contactFormId(), formId)
+
+    stubEnv("HUBSPOT_FORM_CONTACT", undefined)
+    assert.equal(contactFormId(), "")
+
+    stubEnv("HUBSPOT_FORM_CONTACT", formId)
+    const submissions: HubSpotSubmission[] = []
+    const response = await handleContact(
+      post("http://local/api/forms/contact-us", contactPayload()),
+      now,
+      acceptedHubSpot(submissions),
+    )
+    assert.equal(response.status, 200)
+    assert.equal(submissions[0]?.formGuid, formId)
+    assert.equal(submissions[0]?.formIdEnv, "HUBSPOT_FORM_CONTACT")
+
+    const posted = "e2e73fb7-0595-4080-81de-6987ee26827e"
+    stubEnv("HUBSPOT_FORM_CONTACT", posted)
+    const urls: string[] = []
+    const info: string[] = []
+    const write = console.info
+    console.info = (...args: unknown[]) => {
+      info.push(args.map(String).join(" "))
+    }
+    try {
+      const logged = await handleContact(post("http://local/api/forms/contact-us", contactPayload()), now, {
+        submitHubSpot: (submission) => {
+          assert.equal(submission.formGuid, posted)
+          assert.equal(submission.formIdEnv, "HUBSPOT_FORM_CONTACT")
+          return submitHubSpotForm(submission, readHubSpotConfig({ NODE_ENV: "test" }), async (url) => {
+            urls.push(String(url))
+            return Response.json({ inlineMessage: "" })
+          })
+        },
+      })
+      assert.equal(logged.status, 200)
+      assert.deepEqual(urls, [
+        `https://api-na2.hsforms.com/submissions/v3/integration/submit/246357902/${posted}`,
+      ])
+      assert.deepEqual(info, [
+        "hubspot submit ok status=200 form=…26827e host=https://api-na2.hsforms.com",
+      ])
+      assert.equal(info.some((line) => line.includes("jane@example.com") || line.includes("Jane Doe")), false)
+    } finally {
+      console.info = write
+    }
   })
 
-  it("maps the main services and the cloud pages", () => {
-    assert.equal(contactHrefForPath("/services/web"), "/contact-us?topic=web-development")
-    assert.equal(contactHrefForPath("/services/qa"), "/contact-us?topic=qa-testing")
-    assert.equal(contactHrefForPath("/services/development/aws"), "/contact-us?topic=cloud")
-    assert.equal(contactHrefForPath("/services/development/react"), "/contact-us?topic=custom-development")
+  it("emails the lead when HubSpot returns a non-JSON 200", async () => {
+    stubEnv("HUBSPOT_FORM_CONTACT", "e2e73fb7-0595-4080-81de-6987ee26827e")
+    const emails: FormEmail[] = []
+    const logged: string[] = []
+    const write = console.error
+    console.error = (...args: unknown[]) => {
+      logged.push(args.map(String).join(" "))
+    }
+    try {
+      const response = await handleContact(post("http://local/api/forms/contact-us", contactPayload()), now, {
+        submitHubSpot: (submission) =>
+          submitHubSpotForm(submission, readHubSpotConfig({ NODE_ENV: "test" }), async () => {
+            return new Response("<html>blocked</html>", { status: 200 })
+          }),
+        sendEmail: async (message) => {
+          emails.push(message)
+        },
+      })
+      assert.equal(response.status, 200)
+      assert.equal(emails.length, 1)
+      assert.equal(logged.length, 1)
+      assert.match(logged[0] ?? "", /hubspot submit failed status=200 /)
+      assert.match(logged[0] ?? "", /body=<html>blocked<\/html>/)
+      assert.doesNotMatch(logged[0] ?? "", /jane@example.com/)
+    } finally {
+      console.error = write
+    }
+  })
+
+  it("emails the lead when HUBSPOT_FORM_CONTACT is missing", async () => {
+    stubEnv("HUBSPOT_FORM_CONTACT", undefined)
+    const emails: FormEmail[] = []
+    const logged: string[] = []
+    const write = console.error
+    console.error = (...args: unknown[]) => {
+      logged.push(args.map(String).join(" "))
+    }
+    try {
+      const response = await handleContact(
+        post("http://local/api/forms/contact-us", contactPayload()),
+        now,
+        {
+          submitHubSpot: async (submission) => {
+            assert.equal(submission.formIdEnv, "HUBSPOT_FORM_CONTACT")
+            assert.equal(submission.formGuid, "")
+            return submitHubSpotForm(submission, { portalId: "246357902", region: "na2" }, async () => {
+              throw new Error("HubSpot was called without a form id")
+            })
+          },
+          sendEmail: async (message) => {
+            emails.push(message)
+          },
+        },
+      )
+      assert.equal(response.status, 200)
+      assert.equal(emails.length, 1)
+      assert.match(logged.join("\n"), /Missing HubSpot form id: HUBSPOT_FORM_CONTACT is missing/)
+    } finally {
+      console.error = write
+    }
+  })
+
+  it("tries HubSpot before Resend", async () => {
+    const order: string[] = []
+    const response = await handleContact(post("http://local/api/forms/contact-us", contactPayload()), now, {
+      submitHubSpot: async () => {
+        order.push("hubspot")
+        return { ok: false, status: 500, message: "down" }
+      },
+      sendEmail: async () => {
+        order.push("email")
+      },
+    })
+    assert.equal(response.status, 200)
+    assert.deepEqual(order, ["hubspot", "email"])
+  })
+
+  it("drops an oversized campaign parameter instead of rejecting the form", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const response = await handleContact(
+      post("http://local/api/forms/contact-us", contactPayload({ utm_campaign: "x".repeat(500) })),
+      now,
+      acceptedHubSpot(submissions),
+    )
+    assert.equal(response.status, 200)
+    assert.equal(submissions[0]?.fields.find((field) => field.name === "utm_campaign")?.value.length, 200)
   })
 })
 
+function acceptedHubSpot(submissions: HubSpotSubmission[], emails: FormEmail[] = []) {
+  return {
+    submitHubSpot: async (submission: HubSpotSubmission) => {
+      submissions.push(submission)
+      return {
+        ok: true as const,
+        status: 200,
+        host: "https://api-na2.hsforms.com",
+        formId: submission.formGuid,
+      }
+    },
+    sendEmail: async (message: FormEmail) => {
+      emails.push(message)
+    },
+  }
+}
+
 describe("newsletter", () => {
   it("requires the terms checkbox", async () => {
-    const emails: string[] = []
+    const submissions: HubSpotSubmission[] = []
     const response = await handleNewsletter(
       post("http://local/api/forms/newsletter", ready({ email: "ada@example.com", terms: false })),
       now,
-      async (email) => {
-        emails.push(email)
-      },
+      acceptedHubSpot(submissions),
     )
     const body = await response.json()
     assert.equal(response.status, 400)
     assert.match(body.fieldErrors.terms, /Terms/)
-    assert.equal(emails.length, 0)
+    assert.equal(submissions.length, 0)
   })
 
-  it("subscribes a valid address", async () => {
-    const emails: string[] = []
+  it("submits a valid address to HubSpot with the newsletter consent", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const emails: FormEmail[] = []
     const response = await handleNewsletter(
       post("http://local/api/forms/newsletter", ready({ email: "  Ada@Example.com  ", terms: true })),
       now,
-      async (email) => {
-        emails.push(email)
+      acceptedHubSpot(submissions, emails),
+    )
+    assert.equal(response.status, 200)
+    assert.equal(emails.length, 0)
+    assert.equal(submissions.length, 1)
+    assert.equal(submissions[0]?.fields.find((field) => field.name === "email")?.value, "Ada@Example.com")
+    assert.equal(
+      submissions[0]?.fields.find((field) => field.name === "business_unit")?.value,
+      BUSINESS_UNIT,
+    )
+    assert.equal(submissions[0]?.legalConsentOptions?.consent.consentToProcess, true)
+    assert.equal(submissions[0]?.legalConsentOptions?.consent.text, NEWSLETTER_CONSENT_TEXT)
+    const home = readFileSync(new URL("../../content/home.ts", import.meta.url), "utf8")
+    assert.match(home, new RegExp(`terms: "${NEWSLETTER_CONSENT_TEXT}"`))
+  })
+
+  it("emails the signup when HubSpot fails", async () => {
+    const emails: FormEmail[] = []
+    const response = await handleNewsletter(
+      post(
+        "http://local/api/forms/newsletter",
+        ready({ email: "ada@example.com", terms: true, utm_source: "footer" }),
+      ),
+      now,
+      {
+        submitHubSpot: async () => ({ ok: false as const, status: 502, message: "down" }),
+        sendEmail: async (message) => {
+          emails.push(message)
+        },
       },
     )
     assert.equal(response.status, 200)
-    assert.deepEqual(emails, ["Ada@Example.com"])
+    assert.equal(emails.length, 1)
+    assert.match(emails[0]?.text ?? "", /Email: ada@example.com/)
+    assert.match(emails[0]?.text ?? "", /utm_source: footer/)
+    assert.match(emails[0]?.text ?? "", new RegExp(`business_unit: ${BUSINESS_UNIT}`))
   })
 
-  it("returns the form error when the list rejects the address", async () => {
+  it("returns the form error when HubSpot and email both fail", async () => {
     const response = await handleNewsletter(
       post("http://local/api/forms/newsletter", ready({ email: "ada@example.com", terms: true })),
       now,
-      async () => {
-        throw new Error("list down")
+      {
+        submitHubSpot: async () => ({ ok: false as const, status: 500, message: "down" }),
+        sendEmail: async () => {
+          throw new Error("mailbox down")
+        },
       },
     )
     const body = await response.json()
@@ -491,6 +786,34 @@ describe("spam checks", () => {
     )
     assert.match(sent[0].text, /Page: \n/)
     assert.doesNotMatch(sent[0].text, /javascript/)
+  })
+})
+
+describe("landing parameters and the meetings link", () => {
+  it("keeps the first landing parameters for the session", () => {
+    const stored = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        stored.set(key, value)
+      },
+    }
+    captureLandingUtm(storage, "?utm_source=google&utm_medium=cpc&utm_campaign=spring%0Ainjected")
+    captureLandingUtm(storage, "?utm_source=later&utm_medium=email&utm_campaign=other")
+    assert.deepEqual(readLandingUtm(storage), {
+      utm_source: "google",
+      utm_medium: "cpc",
+      utm_campaign: "spring injected",
+    })
+  })
+
+  it("accepts only an http(s) meetings link", () => {
+    assert.equal(publicMeetingsUrl(undefined), "")
+    assert.equal(publicMeetingsUrl("javascript:alert(1)"), "")
+    assert.equal(
+      publicMeetingsUrl("https://meetings-na2.hubspot.com/oliant/workflow"),
+      "https://meetings-na2.hubspot.com/oliant/workflow",
+    )
   })
 })
 

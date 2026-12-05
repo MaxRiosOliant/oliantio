@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Montserrat, Montserrat_Alternates } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Tracking } from "@/app/tracking";
 import { Analytics } from "@/components/analytics/Analytics";
+import { UtmCapture } from "@/components/forms/UtmCapture";
 import { site } from "@/config/site";
 import { isProductionDeployment } from "@/lib/seo";
 import "./globals.css";
@@ -53,6 +55,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {children}
+        <UtmCapture />
+        <Tracking />
         <Analytics />
         <SpeedInsights />
       </body>

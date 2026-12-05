@@ -8,7 +8,6 @@ import type { NavGroup, NavItem, NavLink } from "@/config/navigation"
 import { ButtonLink } from "@/components/ui/ButtonLink"
 import { focusRingInk, focusRingLight } from "@/components/ui/focus"
 import { site } from "@/config/site"
-import { contactHrefForPath } from "@/lib/forms/topics"
 
 type NavTone = "ink" | "light"
 
@@ -61,9 +60,8 @@ function NavAnchor({
   className: string
 }) {
   const href = destination(item.href)
-  const linkHref = href === "/contact-us" ? contactHrefForPath(pathname) : href
 
-  if (!href || !linkHref) {
+  if (!href) {
     const Tag = "links" in item ? "p" : "span"
     return <Tag className={plainClassName(className)}>{item.label}</Tag>
   }
@@ -86,7 +84,7 @@ function NavAnchor({
 
   return (
     <Link
-      href={linkHref}
+      href={href}
       aria-current={isCurrent(pathname, href) ? "page" : undefined}
       onClick={onNavigate}
       className={className}
