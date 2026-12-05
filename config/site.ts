@@ -3,6 +3,7 @@ export const site = {
   description:
     "Oliant provides outstanding development, quality assurance, and digital marketing services, helping organizations achieve their business goals using best practices and processes.",
   url: "https://www.oliant.io",
+  oliantCom: "https://www.oliant.com",
   locale: "en",
   phone: "+1-224-238-3800",
   social: {

@@ -13,8 +13,6 @@ draft: false
 relatedServices:
   - title: Custom Web Development
     href: /services/web
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "A Dev's Guide to VM Hosting"
     href: /articles/free-vm-hosting-2025

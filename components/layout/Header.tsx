@@ -1,8 +1,7 @@
 import { Logo } from "@/components/layout/Logo"
 import { Nav } from "@/components/layout/Nav"
 import { ButtonLink } from "@/components/ui/ButtonLink"
-import { primaryNav } from "@/config/navigation"
-import { home } from "@/content/home"
+import { headerCta, primaryNav } from "@/config/navigation"
 
 export type HeaderMode = "ink" | "light"
 
@@ -27,15 +26,16 @@ export function Header({ mode }: { mode: HeaderMode }) {
           <Nav
             items={primaryNav}
             tone={onInk ? "ink" : "light"}
-            cta={{ href: home.header.ctaHref, label: home.header.cta }}
+            cta={headerCta}
           />
           <div className="relative z-40 hidden items-center desk:flex">
             <ButtonLink
-              href={home.header.ctaHref}
+              href={headerCta.href}
               variant="secondary"
               tone={onInk ? "onDark" : "onLight"}
+              className="whitespace-nowrap"
             >
-              {home.header.cta}
+              {headerCta.label}
             </ButtonLink>
           </div>
         </div>

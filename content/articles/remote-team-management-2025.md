@@ -11,8 +11,6 @@ coverImage:
   alt: Remote Team Management Tips 2025
 draft: false
 relatedServices:
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
   - title: Web Development
     href: /services/web
 relatedArticles:

@@ -13,8 +13,6 @@ draft: false
 relatedServices:
   - title: Custom Web Development
     href: /services/web
-  - title: Specialized Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "Data Science vs. Data Analytics: What's the Difference?"
     href: /articles/data-science-vs-data-analytics-2025

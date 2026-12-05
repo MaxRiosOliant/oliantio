@@ -1,6 +1,5 @@
 export const contactTopicSlugs = [
   "web-development",
-  "staff-augmentation",
   "custom-development",
   "mvp-development",
   "qa-testing",
@@ -13,7 +12,6 @@ export type ContactTopicSlug = (typeof contactTopicSlugs)[number]
 
 export const contactTopicLabels: Record<ContactTopicSlug, string> = {
   "web-development": "Web Development",
-  "staff-augmentation": "Staff Augmentation",
   "custom-development": "Custom Development",
   "mvp-development": "MVP Development",
   "qa-testing": "QA & Testing",
@@ -40,7 +38,6 @@ export function isContactTopic(slug: string): slug is ContactTopicSlug {
 // development pages use Custom Development.
 const serviceContactTopics: Record<string, ContactTopicSlug> = {
   "/services/web": "web-development",
-  "/services/staff-augmentation": "staff-augmentation",
   "/services/custom-development": "custom-development",
   "/services/mvp-development": "mvp-development",
   "/services/qa": "qa-testing",

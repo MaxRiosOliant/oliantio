@@ -11,8 +11,6 @@ coverImage:
   alt: OKRs vs. KPIs Differences Explained
 draft: false
 relatedServices:
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
   - title: Custom Software Solutions
     href: /services/web
 relatedArticles:

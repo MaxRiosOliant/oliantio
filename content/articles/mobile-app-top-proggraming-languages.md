@@ -13,8 +13,6 @@ draft: false
 relatedServices:
   - title: Custom Software Development
     href: /services/web
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "Coding Your Way: 5 Must-Know Languages for Web Development"
     href: /articles/web-development-languages-2025

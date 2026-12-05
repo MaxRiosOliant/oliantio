@@ -11,8 +11,6 @@ coverImage:
   alt: "DevOps Explained: CI/CD, Automation, and Agile Development"
 draft: false
 relatedServices:
-  - title: Specialized Staff Augmentation
-    href: /services/staff-augmentation
   - title: Custom Software Development
     href: /services/web
 relatedArticles:

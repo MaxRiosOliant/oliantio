@@ -12,8 +12,6 @@ draft: false
 relatedServices:
   - title: Custom Web Solutions
     href: /services/web
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "Race to the AI throne: Where do ChatGPT Competitors Stand?"
     href: /articles/chatgpt-alternatives

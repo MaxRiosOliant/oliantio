@@ -1,4 +1,5 @@
 import type { MdxContent } from "@/components/mdx"
+import { redirects } from "@/config/redirects"
 
 import {
   articleBodies,
@@ -48,6 +49,8 @@ export const publishedPaths = [
   ...pages.map((item) => item.path),
 ]
 
+const redirectedPaths = new Set(redirects.map((item) => item.source))
+
 export const sitemapPaths = [
   "/",
   "/blog",
@@ -59,4 +62,4 @@ export const sitemapPaths = [
     item.path && !item.seo.noindex ? [item.path] : [],
   ),
   ...pages.filter((item) => !item.seo.noindex).map((item) => item.path),
-]
+].filter((path) => !redirectedPaths.has(path))

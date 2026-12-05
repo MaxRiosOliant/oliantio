@@ -13,8 +13,6 @@ draft: false
 relatedServices:
   - title: Custom Software Development
     href: /services/web
-  - title: Specialized Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "Should You Go Serverless? Pros, Cons & What to Expect"
     href: /articles/what-is-serverless-computing

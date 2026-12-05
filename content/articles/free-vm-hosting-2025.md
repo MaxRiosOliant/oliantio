@@ -13,8 +13,6 @@ draft: false
 relatedServices:
   - title: "Web & CMS Development"
     href: /services/web
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: Top 7 Virtual Machines
     href: /articles/top-virtual-machines-2025

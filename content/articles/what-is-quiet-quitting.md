@@ -11,8 +11,6 @@ coverImage:
   alt: "What is quiet quitting?"
 draft: false
 relatedServices:
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
   - title: Content Management Development
     href: /services/web
 relatedArticles:

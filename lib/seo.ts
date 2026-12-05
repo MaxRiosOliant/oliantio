@@ -71,10 +71,12 @@ export function organizationJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: site.name,
+    name: "OLIANT",
+    legalName: "Oliant LLC",
     url: site.url,
     logo: absoluteUrl("/images/home/logo.png"),
     sameAs: [
+      site.oliantCom,
       site.social.facebook,
       site.social.instagram,
       site.social.linkedin,

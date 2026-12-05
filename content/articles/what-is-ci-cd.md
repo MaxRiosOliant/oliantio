@@ -13,8 +13,6 @@ draft: false
 relatedServices:
   - title: Custom Software Development
     href: /services/web
-  - title: Specialized Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "OKR vs KPI: Navigating Performance Metrics with Confidence"
     href: /articles/okr-vs-kpi

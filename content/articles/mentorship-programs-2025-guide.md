@@ -9,9 +9,6 @@ coverImage:
   src: /images/articles/mentorship-programs-2025-guide/cover.png
   alt: Mentorship Programs Guide 2025
 draft: false
-relatedServices:
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: Why Remote Work Feels Freeing—But Also Kind of Lonely
     href: /articles/remote-vs-in-office
@@ -65,7 +62,7 @@ Once the match is made, both mentor and mentee work together to define their goa
 
 But mentorship isn’t a one-way street. Great programs include feedback loops—spaces where both mentor and mentee can share their perspectives on what’s working and what isn’t. This open exchange deepens the relationship and helps refine the process for better outcomes.
 
-Mentorship can take many forms, it can be from internal support from HR, leadership teams or it can even come as a positive side effect from external sources such as [staff augmentation services](https://www.oliant.io/services/staff-augmentation). These stakeholders provide training, structure, and oversight to ensure that the experience is consistent and impactful for everyone involved.
+Mentorship can take many forms, it can be from internal support from HR, leadership teams or it can even come as a positive side effect from external sources such as staff augmentation services. These stakeholders provide training, structure, and oversight to ensure that the experience is consistent and impactful for everyone involved.
 
 ![](/images/articles/mentorship-programs-2025-guide/6839d29c3249225401d80b67-mentoriship-2.png)
 

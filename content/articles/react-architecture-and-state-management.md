@@ -14,8 +14,6 @@ relatedServices:
     href: /services/development/react
   - title: Custom Software Development
     href: /services/web
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: How to Build a No-Code Website
     href: /articles/no-code-web-development-2025

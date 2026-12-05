@@ -10,9 +10,6 @@ coverImage:
   src: /images/articles/employee-retention-strategies-2025/cover.png
   alt: Employee Retention Strategies 2025
 draft: false
-relatedServices:
-  - title: Specialized Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "How to Master Remote Teamwork: Tools, Tips, and Balance"
     href: /articles/remote-team-management-2025
