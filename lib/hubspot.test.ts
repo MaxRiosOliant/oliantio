@@ -40,6 +40,21 @@ function jsonResponse(status: number, body: unknown) {
 }
 
 describe("HubSpot forms host", () => {
+  it("sends business_unit as ai_automation and does not leave HTML entities in field values", () => {
+    assert.deepEqual(
+      hubspotFields([
+        { name: "business_unit", value: "AI Automation &amp; Operations" },
+        { name: "lead_need", value: "engineering_project" },
+        { name: "message", value: "QA &amp; Testing" },
+      ]),
+      [
+        { objectTypeId: "0-1", name: "business_unit", value: "ai_automation" },
+        { objectTypeId: "0-1", name: "lead_need", value: "engineering_project" },
+        { objectTypeId: "0-1", name: "message", value: "QA & Testing" },
+      ],
+    )
+  })
+
   it("uses the regional host for na2 and the reference host for na1", () => {
     assert.equal(hubSpotFormsHost("na2"), "https://api-na2.hsforms.com")
     assert.equal(hubSpotFormsHost("NA2"), "https://api-na2.hsforms.com")

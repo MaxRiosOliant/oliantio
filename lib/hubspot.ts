@@ -1,4 +1,4 @@
-import { hubspotAccount } from "../config/hubspot.ts"
+import { BUSINESS_UNIT, hubspotAccount } from "../config/hubspot.ts"
 import { oneLine, safePageUrl } from "./forms/email.ts"
 
 /**
@@ -83,14 +83,25 @@ export function formGuid(envName: string, env: NodeJS.ProcessEnv = process.env) 
   return env[envName]?.trim() ?? ""
 }
 
+/** Turn HTML entities back into characters. Field values are plain text. */
+function plainText(value: string) {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#(?:39|x27|38);/g, (entity) => (entity === "&#38;" ? "&" : "'"))
+}
+
 export function hubspotFields(
   inputs: Array<{ name: string; value: string; multiline?: boolean }>,
 ): HubSpotField[] {
   const fields: HubSpotField[] = []
   for (const input of inputs) {
-    const value = input.multiline
+    const cleaned = input.multiline
       ? input.value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim()
       : input.value.replace(/[\u0000-\u001F\u007F]+/g, " ").replace(/[ \t]+/g, " ").trim()
+    const value = input.name === "business_unit" ? BUSINESS_UNIT : plainText(cleaned)
     if (!value) continue
     fields.push({ objectTypeId: "0-1", name: input.name, value })
   }

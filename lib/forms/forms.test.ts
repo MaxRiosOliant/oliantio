@@ -366,6 +366,46 @@ describe("contact us", { concurrency: 1 }, () => {
     assert.equal(submission.context.pageName, "Contact Us")
   })
 
+  it("posts business_unit as ai_automation with no HTML escaping", async () => {
+    stubEnv("HUBSPOT_FORM_CONTACT", "e2e73fb7-0595-4080-81de-6987ee26827e")
+    const bodies: string[] = []
+    const write = console.info
+    console.info = () => {}
+    try {
+      const response = await handleContact(
+        post(
+          "http://local/api/forms/contact-us",
+          contactPayload({ leadNeed: "engineering_project", company: "A &amp; B" }),
+        ),
+        now,
+        {
+          submitHubSpot: (submission) =>
+            submitHubSpotForm(submission, readHubSpotConfig({ NODE_ENV: "test" }), async (_url, init) => {
+              bodies.push(String(init?.body ?? ""))
+              return Response.json({ inlineMessage: "" })
+            }),
+        },
+      )
+      assert.equal(response.status, 200)
+      const raw = bodies[0] ?? ""
+      const payload = JSON.parse(raw) as {
+        fields: { objectTypeId: string; name: string; value: string }[]
+      }
+      assert.deepEqual(payload.fields, [
+        { objectTypeId: "0-1", name: "email", value: "jane@example.com" },
+        { objectTypeId: "0-1", name: "firstname", value: "Jane Doe" },
+        { objectTypeId: "0-1", name: "company", value: "A & B" },
+        { objectTypeId: "0-1", name: "message", value: "We need a team for a new product." },
+        { objectTypeId: "0-1", name: "business_unit", value: "ai_automation" },
+        { objectTypeId: "0-1", name: "lead_need", value: "engineering_project" },
+      ])
+      assert.equal(raw.includes("&amp;"), false)
+      assert.equal(raw.includes("AI Automation"), false)
+    } finally {
+      console.info = write
+    }
+  })
+
   it("resolves the contact form id from HUBSPOT_FORM_CONTACT", async () => {
     const formId = "11111111-1111-4111-8111-111111111111"
     stubEnv("HUBSPOT_FORM_CONTACT", `  "${formId}"  `)
