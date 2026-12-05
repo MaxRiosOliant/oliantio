@@ -57,6 +57,9 @@ const engineeringGroups: NavGroup[] = [
       { label: "Custom development", href: "/services/custom-development" },
       { label: "MVP", href: "/services/mvp-development" },
       { label: "Web", href: "/services/web" },
+      { label: "QA & testing", href: "/services/qa" },
+      // PR 4 renames this label to Growth Systems.
+      { label: "Digital marketing & SEO", href: "/services/digital-marketing-seo" },
     ],
   },
   {
@@ -128,23 +131,24 @@ function buildFooterColumns(): FooterColumn[] {
     columns.push({ title: group.label, links: linked(group.links) })
   }
 
-  columns.push({
-    title: "Insights",
-    links: [
-      ...(showUpcomingNav
-        ? [
-            { label: "How we work", href: "/how-we-work" },
-            { label: "Case studies", href: "/case-studies" },
-          ]
-        : []),
-      { label: "Insights", href: "/blog" },
-    ],
-  })
+  // A one-link Insights column is just a repeated heading. Until How we work
+  // and Case studies exist, the Insights link sits under Company.
+  if (showUpcomingNav) {
+    columns.push({
+      title: "Insights",
+      links: [
+        { label: "How we work", href: "/how-we-work" },
+        { label: "Case studies", href: "/case-studies" },
+        { label: "Insights", href: "/blog" },
+      ],
+    })
+  }
 
   columns.push({
     title: "Company",
     links: linked([
       ...companyLinks(),
+      ...(showUpcomingNav ? [] : [{ label: "Insights", href: "/blog" }]),
       { label: "Contact Us", href: "/contact-us" },
       { label: "Privacy Policy", href: "/privacy-policy" },
     ]),

@@ -19,16 +19,19 @@ export const home = {
     items: [
       {
         title: "Web Development",
+        href: "/services/web",
         text: "We help you create and maintain diverse websites, including e-commerce, SaaS solutions, content management platforms, and custom solutions in several technologies.",
         icon: "/images/home/service-web.svg",
       },
       {
         title: "QA & Testing",
+        href: "/services/qa",
         text: "We help you implement best practices for manual and automated testing, extend your teams, or work on a project basis. Our QA professionals align with diverse time zones.",
         icon: "/images/home/service-qa.svg",
       },
       {
         title: "Digital Marketing & SEO",
+        href: "/services/digital-marketing-seo",
         text: "We help you improve your website rankings, increase organic traffic, maximize your digital presence, and drive leads through pay-per-click ads, on-page SEO, and marketing campaigns.",
         icon: "/images/home/service-seo.svg",
       },

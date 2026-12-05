@@ -19,6 +19,11 @@ describe("navigation source", () => {
     assert.equal(navigation.includes('"Odoo"'), false)
     assert.equal(navigation.includes('label: "Google Cloud Partner"'), false)
     assert.match(navigation, /Engineering capabilities/)
+    assert.match(navigation, /label: "QA & testing", href: "\/services\/qa"/)
+    assert.match(
+      navigation,
+      /label: "Digital marketing & SEO", href: "\/services\/digital-marketing-seo"/,
+    )
   })
 
   it("uses the workflow review button and the approved footer lines", () => {
