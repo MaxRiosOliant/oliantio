@@ -24,6 +24,8 @@ describe("navigation source", () => {
       navigation,
       /label: "Digital marketing & SEO", href: "\/services\/digital-marketing-seo"/,
     )
+    assert.match(navigation, /title: "Resources"/)
+    assert.equal(navigation.includes('title: "Insights"'), false)
   })
 
   it("uses the workflow review button and the approved footer lines", () => {
