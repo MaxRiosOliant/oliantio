@@ -23,7 +23,6 @@ export const scheduleTopics = [
   "Web Development",
   "QA & Testing",
   "Digital Marketing",
-  "Staff Augmentation",
   "Other",
 ] as const
 

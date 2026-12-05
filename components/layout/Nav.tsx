@@ -149,10 +149,12 @@ function MegaColumn({
 
 function MobileGroups({
   groups,
+  parentLabel,
   pathname,
   onNavigate,
 }: {
   groups: readonly NavGroup[]
+  parentLabel: string
   pathname: string
   onNavigate: () => void
 }) {
@@ -160,12 +162,14 @@ function MobileGroups({
     <ul className="flex flex-col pb-2">
       {groups.map((group) => (
         <li key={menuKey(group)}>
-          <NavAnchor
-            item={group}
-            pathname={pathname}
-            onNavigate={onNavigate}
-            className={`block px-4 py-2 text-[1.25rem] font-semibold text-green-300 ${focusRingInk}`}
-          />
+          {group.label === parentLabel ? null : (
+            <NavAnchor
+              item={group}
+              pathname={pathname}
+              onNavigate={onNavigate}
+              className={`block px-4 py-2 text-[1.25rem] font-semibold text-green-300 ${focusRingInk}`}
+            />
+          )}
           {group.links.length ? (
             <ul>
               {group.links.map((link) => (
@@ -354,6 +358,7 @@ export function Nav({ items, cta, tone = "ink" }: NavProps) {
                     <div className="px-4 py-3 text-base font-semibold text-white">{item.label}</div>
                     <MobileGroups
                       groups={groups}
+                      parentLabel={item.label}
                       pathname={pathname}
                       onNavigate={closeMenus}
                     />

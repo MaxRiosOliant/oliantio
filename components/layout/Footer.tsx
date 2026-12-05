@@ -6,6 +6,7 @@ import { SiteContactButton, SiteContactLink } from "@/components/layout/SiteCont
 import { ButtonLink } from "@/components/ui/ButtonLink"
 import { focusRingInk, focusRingLight } from "@/components/ui/focus"
 import { GradientAccent } from "@/components/ui/GradientAccent"
+import { familyLine, footerColumns, partnerLine } from "@/config/navigation"
 import { home } from "@/content/home"
 import { site } from "@/config/site"
 
@@ -92,18 +93,32 @@ export function Footer({ theme = "dark", space = "main" }: { theme?: FooterTheme
                 className="h-auto w-full"
               />
             </Link>
+            <p className="max-w-xl text-base leading-[1.6]">
+              {familyLine.lead}
+              <a
+                href={familyLine.href}
+                rel="noopener"
+                className={
+                  theme === "light"
+                    ? `text-link-on-light underline decoration-green-600 decoration-2 underline-offset-4 ${focusRingLight}`
+                    : `underline-offset-4 hover:text-green-200 hover:underline ${focusRingInk}`
+                }
+              >
+                {familyLine.linkLabel}
+              </a>{"."}
+            </p>
             <nav
               aria-label="Footer"
               className="grid w-full grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-4"
             >
-              {footer.columns.map((column) => (
+              {footerColumns.map((column) => (
                 <div key={column.title}>
                   <h4 className="trim-text mb-6 text-[1.25rem] leading-[1.1] font-bold tracking-[0em]">
                     {column.title}
                   </h4>
                   <ul className="flex flex-col gap-4">
                     {column.links.map((link) => (
-                      <li key={link.label} className="whitespace-nowrap">
+                      <li key={link.href}>
                         <FooterLink href={link.href} theme={theme}>
                           {link.label}
                         </FooterLink>
@@ -113,6 +128,7 @@ export function Footer({ theme = "dark", space = "main" }: { theme?: FooterTheme
                 </div>
               ))}
             </nav>
+            <p className="max-w-xl text-base leading-[1.6]">{partnerLine}</p>
             <div className="w-[20rem] max-w-full">
               <Image
                 src={footer.badge.src}

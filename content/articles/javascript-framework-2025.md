@@ -15,8 +15,6 @@ relatedServices:
     href: /services/development/react
   - title: Front-End Development
     href: /services/web
-  - title: Staff Augmentation Services
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "Coding Your Way: 5 Must-Know Languages for Web Development"
     href: /articles/web-development-languages-2025

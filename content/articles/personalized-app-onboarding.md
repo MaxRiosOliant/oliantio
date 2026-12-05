@@ -13,8 +13,6 @@ draft: false
 relatedServices:
   - title: "App & Web Development"
     href: /services/web
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: Building a CI/CD Pipeline
     href: /articles/what-is-ci-cd

@@ -13,8 +13,6 @@ draft: false
 relatedServices:
   - title: Custom Web Development
     href: /services/web
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "Vibe Coding: A New Frontier or Just a Hype Cycle?"
     href: /articles/vibe-coding

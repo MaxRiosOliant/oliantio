@@ -1,10 +1,6 @@
 import { site } from "@/config/site"
 
 export const home = {
-  header: {
-    cta: "Schedule a Call",
-    ctaHref: "/schedule-a-call",
-  },
   hero: {
     title: "Unlock Your Potential",
     subtitle: "Accelerate your growth",
@@ -35,11 +31,6 @@ export const home = {
         title: "Digital Marketing & SEO",
         text: "We help you improve your website rankings, increase organic traffic, maximize your digital presence, and drive leads through pay-per-click ads, on-page SEO, and marketing campaigns.",
         icon: "/images/home/service-seo.svg",
-      },
-      {
-        title: "Staff\u00a0Augmentation",
-        text: "We help you scale your team efficiently with highly qualified vetted professionals with specialized skills managed by experts in diverse IT\u00a0areas.",
-        icon: "/images/home/service-staff.svg",
       },
     ],
   },
@@ -99,30 +90,6 @@ export const home = {
     ctaHref: "/blog",
   },
   footer: {
-    columns: [
-      {
-        title: "Discover Oliant",
-        links: [
-          { label: "Web Development", href: "/services/web" },
-          { label: "QA Testing & Automation", href: "/services/qa" },
-          { label: "Digital Marketing & SEO", href: "/services/digital-marketing-seo" },
-          { label: "Products Partnership", href: "/schedule-a-call" },
-        ],
-      },
-      {
-        title: "Resources",
-        links: [{ label: "Blog", href: "/blog" }],
-      },
-      {
-        title: "Oliant",
-        links: [
-          { label: "About Us", href: "/about-us" },
-          { label: "Contact Us", href: "/contact-us" },
-          { label: "Job Opportunities", href: site.careersUrl },
-          { label: "Privacy Policy", href: "/privacy-policy" },
-        ],
-      },
-    ],
     badge: {
       src: "/images/home/badge.avif",
       alt: "BBB Accredited Business",

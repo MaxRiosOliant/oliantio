@@ -11,8 +11,6 @@ coverImage:
   alt: Remote work vs. in-office
 draft: false
 relatedServices:
-  - title: Staff Augmentation
-    href: /services/staff-augmentation
   - title: Custom Web Solutions
     href: /services/web
 relatedArticles:

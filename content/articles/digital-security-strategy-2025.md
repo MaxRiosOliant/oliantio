@@ -12,8 +12,6 @@ draft: false
 relatedServices:
   - title: Custom Software Development
     href: /services/web
-  - title: Specialized Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: A Dev’s Guide to Free VM Hosting
     href: /articles/free-vm-hosting-2025

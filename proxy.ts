@@ -4,9 +4,7 @@ import type { NextRequest } from "next/server"
 import { redirects } from "./config/redirects"
 
 export function proxy(request: NextRequest) {
-  const redirect = redirects.find(
-    (item) => item.source === request.nextUrl.pathname,
-  )
+  const redirect = redirects.find((item) => item.source === request.nextUrl.pathname)
   if (!redirect) {
     return NextResponse.next()
   }
@@ -14,9 +12,9 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone()
   url.pathname = redirect.destination
   url.search = ""
-  return NextResponse.redirect(url, redirect.permanent ? 301 : 307)
+  return NextResponse.redirect(url, 301)
 }
 
 export const config = {
-  matcher: ["/all-articles", "/oliant-form-usa"],
+  matcher: ["/all-articles", "/oliant-form-usa", "/services/staff-augmentation"],
 }

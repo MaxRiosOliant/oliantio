@@ -13,8 +13,6 @@ draft: false
 relatedServices:
   - title: Custom Software Development
     href: /services/web
-  - title: Offshore Staff Augmentation
-    href: /services/staff-augmentation
 relatedArticles:
   - title: "Building a CI/CD Pipeline: What You'll Need to Know"
     href: /articles/what-is-ci-cd
