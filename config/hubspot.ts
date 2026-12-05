@@ -8,6 +8,7 @@
 export const hubspotAccount = {
   portalId: "246357902",
   region: "na2",
+  contactFormId: "e2e73fb7-0595-4080-81de-6987ee26827e",
   trackingSrc: "https://js-na2.hs-scripts.com/246357902.js",
 } as const
 

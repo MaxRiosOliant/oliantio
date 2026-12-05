@@ -89,6 +89,9 @@ describe("HubSpot forms host", () => {
     if (!rejected.ok) {
       assert.equal(rejected.status, 400)
       assert.match(rejected.message, /FIELD_NOT_IN_FORM_DEFINITION/)
+      assert.deepEqual(rejected.errors, [
+        { errorType: "FIELD_NOT_IN_FORM_DEFINITION", message: "business_unit" },
+      ])
     }
     assert.equal(calls, 1)
 
@@ -112,7 +115,11 @@ describe("HubSpot forms host", () => {
       }),
       { portalId: "246357902", region: "na2" },
     )
-    assert.equal(readHubSpotConfig({ NODE_ENV: "test", HUBSPOT_PRIVATE_APP_TOKEN: "ignored" }), null)
+    assert.deepEqual(readHubSpotConfig({ NODE_ENV: "test", HUBSPOT_PRIVATE_APP_TOKEN: "ignored" }), {
+      portalId: "246357902",
+      region: "na2",
+    })
+    assert.equal(readHubSpotConfig({ NODE_ENV: "test", HUBSPOT_PORTAL_ID: "not-a-portal" }), null)
   })
 
   it("does not call HubSpot without a portal id or a form id", async () => {

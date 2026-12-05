@@ -49,7 +49,7 @@ Regenerate the favicon, Apple touch icon, and default Open Graph image from `pub
 
 Copy `.env.example` to `.env.local`. Leave values empty in the example. The GA4 measurement id `G-TRJ5D6DPZ8` lives in `config/site.ts`, not in an environment variable.
 
-Form submits go to HubSpot's unauthenticated Forms API. `HUBSPOT_REGION=na2` sends them to `api-na2.hsforms.com`. Resend receives the same payload only when HubSpot fails. Campaign Monitor is not called; `lib/forms/newsletter.ts` documents the subscriber export.
+Form submits go to HubSpot's unauthenticated Forms API. `HUBSPOT_REGION=na2` sends them to `api-na2.hsforms.com`. If `HUBSPOT_PORTAL_ID` is unset, submits use portal `246357902`. Resend receives the same payload only when HubSpot fails, on preview and on production, so `RESEND_API_KEY`, `FORM_FROM_EMAIL`, and `FORM_TO_EMAIL` must be set for both. Campaign Monitor is not called; `lib/forms/newsletter.ts` documents the subscriber export.
 
 `NEXT_PUBLIC_HUBSPOT_MEETINGS_URL` is the Schedule a call link. The HubSpot tracking snippet and GA4 load on production only, and GA4 waits for analytics consent from HubSpot's cookie banner.
 

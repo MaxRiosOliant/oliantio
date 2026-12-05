@@ -42,7 +42,9 @@ export async function deliverLead(
   }
 
   if (!result.ok) {
-    console.error(`hubspot submit failed ${result.status} ${result.message}`)
+    console.error(
+      `hubspot submit failed status=${result.status} message=${result.message} errors=${JSON.stringify(result.errors ?? [])}`,
+    )
     try {
       await send(email)
     } catch (error) {

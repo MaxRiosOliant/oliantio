@@ -1,6 +1,5 @@
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync } from "node:fs"
-import path from "node:path"
+import { readFileSync } from "node:fs"
 import { beforeEach, describe, it } from "node:test"
 
 import { BUSINESS_UNIT } from "../../config/hubspot.ts"
@@ -13,7 +12,6 @@ import { subscriberAccepted } from "./newsletter.ts"
 import { handleSchedule } from "./schedule.ts"
 import { RATE_LIMIT, resetRateLimit } from "./spam.ts"
 import { handleNewsletter, NEWSLETTER_CONSENT_TEXT } from "./subscribe.ts"
-import { contactHrefForPath, contactTopicSlugs } from "./topics.ts"
 import { captureLandingUtm, readLandingUtm } from "./utm.ts"
 
 const now = Date.parse("2026-11-21T18:00:00.000Z")
@@ -164,7 +162,6 @@ function contactPayload(extra: Record<string, unknown> = {}) {
     email: "jane@example.com",
     company: "Acme",
     leadNeed: "engineering_project",
-    topic: "qa-testing",
     message: "We need a team for a new product.",
     consent: true,
     pageUrl: "https://www.oliant.io/contact-us",
@@ -189,11 +186,11 @@ describe("contact us", () => {
     assert.equal(sent.length, 0)
   })
 
-  it("requires a name, a topic, consent, and a message of at least 20 characters", async () => {
+  it("requires a name, a need, consent, and a message of at least 20 characters", async () => {
     const response = await handleContact(
       post(
         "http://local/api/forms/contact-us",
-        contactPayload({ name: "  ", topic: "", leadNeed: "", message: "a".repeat(19), consent: false }),
+        contactPayload({ name: "  ", leadNeed: "", message: "a".repeat(19), consent: false }),
       ),
       now,
       async () => {},
@@ -202,13 +199,12 @@ describe("contact us", () => {
     assert.equal(response.status, 400)
     assert.match(body.fieldErrors.name, /required/i)
     assert.match(body.fieldErrors.leadNeed, /help with/i)
-    assert.match(body.fieldErrors.topic, /select/i)
     assert.match(body.fieldErrors.message, /20/)
     assert.match(body.fieldErrors.consent, /Privacy Policy/)
   })
 
-  it("rejects a message over 2000 characters and a topic outside the list", async () => {
-    const response = await handleContact(
+  it("rejects a message over 2000 characters and ignores the retired topic field", async () => {
+    const tooLong = await handleContact(
       post(
         "http://local/api/forms/contact-us",
         contactPayload({ topic: "Spam", message: "a".repeat(2001) }),
@@ -216,9 +212,20 @@ describe("contact us", () => {
       now,
       async () => {},
     )
-    const body = await response.json()
-    assert.match(body.fieldErrors.topic, /select/i)
-    assert.match(body.fieldErrors.message, /2000/)
+    const tooLongBody = await tooLong.json()
+    assert.equal(tooLongBody.fieldErrors.topic, undefined)
+    assert.match(tooLongBody.fieldErrors.message, /2000/)
+
+    const sent: FormEmail[] = []
+    const ignored = await handleContact(
+      post("http://local/api/forms/contact-us", contactPayload({ topic: "Spam" })),
+      now,
+      async (message) => {
+        sent.push(message)
+      },
+    )
+    assert.equal(ignored.status, 200)
+    assert.doesNotMatch(sent[0]?.text ?? "", /What can we help with/)
   })
 
   it("allows a blank company and emails every labeled field", async () => {
@@ -228,8 +235,7 @@ describe("contact us", () => {
         "http://local/api/forms/contact-us",
         contactPayload({
           company: undefined,
-          topic: "cloud",
-          pageUrl: "https://www.oliant.io/contact-us?topic=cloud",
+          pageUrl: "https://www.oliant.io/contact-us",
         }),
       ),
       now,
@@ -241,7 +247,7 @@ describe("contact us", () => {
     assert.equal(sent.length, 1)
     const email = sent[0]
     assert.equal(email.replyTo, "jane@example.com")
-    assert.equal(email.subject, "[oliant.io] Contact: Cloud (Google Cloud, AWS, Azure) — Jane Doe")
+    assert.equal(email.subject, "[oliant.io] Contact: Engineering project (web, MVP, custom) — Jane Doe")
     assert.match(email.text, /Name: Jane Doe/)
     assert.match(email.text, /Work email: jane@example.com/)
     assert.match(email.text, /Company: \n/)
@@ -249,10 +255,10 @@ describe("contact us", () => {
     assert.match(email.text, /lead_need: engineering_project/)
     assert.match(email.text, new RegExp(`business_unit: ${BUSINESS_UNIT}`))
     assert.doesNotMatch(email.text, /AI Automation & Operations/)
-    assert.match(email.text, /What can we help with\?: Cloud \(Google Cloud, AWS, Azure\)/)
+    assert.doesNotMatch(email.text, /What can we help with/)
     assert.match(email.text, /Message: We need a team for a new product\./)
     assert.match(email.text, /Consent: Yes/)
-    assert.match(email.text, /Page: https:\/\/www\.oliant\.io\/contact-us\?topic=cloud/)
+    assert.match(email.text, /Page: https:\/\/www\.oliant\.io\/contact-us/)
     assert.match(email.text, /Submitted: 2026-11-21T18:00:00.000Z/)
     assert.doesNotMatch(email.text, /hp_field/)
   })
@@ -271,7 +277,7 @@ describe("contact us", () => {
     )
     assert.equal(sent[0].subject.includes("\n"), false)
     assert.equal(sent[0].subject.includes("\r"), false)
-    assert.equal(sent[0].subject, `[oliant.io] Contact: QA & Testing — Jane Bcc: x`)
+    assert.equal(sent[0].subject, `[oliant.io] Contact: Engineering project (web, MVP, custom) — Jane Bcc: x`)
   })
 
   it("accepts a filled honeypot without sending", async () => {
@@ -334,6 +340,7 @@ describe("contact us", () => {
     assert.equal(submission.fields.find((field) => field.name === "utm_source")?.value, "google")
     assert.equal(submission.fields.find((field) => field.name === "utm_campaign")?.value, "spring")
     assert.equal(submission.fields.some((field) => field.value === "AI Automation & Operations"), false)
+    assert.equal(submission.fields.some((field) => field.name === "topic" || field.name === "lastname"), false)
     assert.equal(submission.context.hutk, "0123456789abcdef0123456789abcdef")
     assert.equal(submission.context.pageUri, "https://www.oliant.io/contact-us")
     assert.equal(submission.context.pageName, "Contact Us")
@@ -363,50 +370,6 @@ describe("contact us", () => {
     )
     assert.equal(response.status, 200)
     assert.equal(submissions[0]?.fields.find((field) => field.name === "utm_campaign")?.value.length, 200)
-  })
-})
-
-function publishedServicePaths() {
-  const directory = path.join(process.cwd(), "content", "services")
-  const docs = readdirSync(directory)
-    .filter((file) => file.endsWith(".mdx"))
-    .map((file) => {
-      const text = readFileSync(path.join(directory, file), "utf8")
-      const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ""
-      return {
-        slug: /^slug:\s*(\S+)/m.exec(frontmatter)?.[1],
-        parent: /^parent:\s*(\S+)/m.exec(frontmatter)?.[1],
-      }
-    })
-  const parents = new Set(docs.flatMap((doc) => (doc.parent ? [doc.parent] : [])))
-  return docs.flatMap((doc) => {
-    if (!doc.slug || parents.has(doc.slug)) return []
-    return [doc.parent ? `/services/${doc.parent}/${doc.slug}` : `/services/${doc.slug}`]
-  })
-}
-
-describe("contact topic links", () => {
-  it("preselects a topic from each published service page", () => {
-    const paths = publishedServicePaths()
-    assert.equal(paths.length > 0, true)
-    for (const servicePath of paths) {
-      const href = contactHrefForPath(servicePath)
-      const topic = new URL(href, "https://www.oliant.io").searchParams.get("topic")
-      assert.equal(topic !== null && (contactTopicSlugs as readonly string[]).includes(topic), true, servicePath)
-    }
-  })
-
-  it("leaves the topic off pages that are not a service", () => {
-    assert.equal(contactHrefForPath("/contact-us"), "/contact-us")
-    assert.equal(contactHrefForPath("/about-us"), "/contact-us")
-    assert.equal(contactHrefForPath("/"), "/contact-us")
-  })
-
-  it("maps the main services and the cloud pages", () => {
-    assert.equal(contactHrefForPath("/services/web"), "/contact-us?topic=web-development")
-    assert.equal(contactHrefForPath("/services/qa"), "/contact-us?topic=qa-testing")
-    assert.equal(contactHrefForPath("/services/development/aws"), "/contact-us?topic=cloud")
-    assert.equal(contactHrefForPath("/services/development/react"), "/contact-us?topic=custom-development")
   })
 })
 

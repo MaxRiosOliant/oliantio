@@ -1,7 +1,6 @@
 import * as z from "zod"
 
 import { leadNeedValues } from "./lead-need.ts"
-import { contactTopicSlugs } from "./topics.ts"
 
 const requiredText = z
   .string({ error: "This field is required." })
@@ -69,7 +68,6 @@ export const contactSchema = z.object({
   email: emailSchema,
   company: optionalText,
   leadNeed: z.enum(leadNeedValues, { error: "Select what you would like help with." }),
-  topic: z.enum(contactTopicSlugs, { error: "Select what we can help with." }),
   message: z
     .string({ error: "This field is required." })
     .trim()

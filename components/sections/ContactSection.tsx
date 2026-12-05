@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useState, useSyncExternalStore } from "react"
+import { useState } from "react"
 import type { FormEvent } from "react"
 
 import { FieldError, FormBanner, Honeypot, Spinner, useFormSubmit } from "@/components/forms/FormControls"
@@ -12,7 +12,6 @@ import { linkOnLightClass } from "@/components/ui/link"
 import { site } from "@/config/site"
 import { leadNeedOptions } from "@/lib/forms/lead-need"
 import { formNames } from "@/lib/forms/messages"
-import { contactTopics, isContactTopic } from "@/lib/forms/topics"
 
 type Office = {
   city: string
@@ -27,7 +26,6 @@ type ContactSectionProps = {
   emailLabel: string
   companyLabel: string
   leadNeedLabel: string
-  topicLabel: string
   messageLabel: string
   consent: string
   consentLinkText: string
@@ -47,26 +45,11 @@ function telHref(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, "")}`
 }
 
-function subscribeToTopic(onStoreChange: () => void) {
-  window.addEventListener("popstate", onStoreChange)
-  return () => window.removeEventListener("popstate", onStoreChange)
-}
-
-function topicFromLocation() {
-  const requested = new URLSearchParams(window.location.search).get("topic")
-  return requested && isContactTopic(requested) ? requested : ""
-}
-
-function topicFromServer() {
-  return ""
-}
-
 export function ContactSection({
   nameLabel,
   emailLabel,
   companyLabel,
   leadNeedLabel,
-  topicLabel,
   messageLabel,
   consent,
   consentLinkText,
@@ -78,10 +61,7 @@ export function ContactSection({
   offices,
 }: ContactSectionProps) {
   const { fieldErrors, sending, submit: send, banner } = useFormSubmit(formNames.contact)
-  const topicFromUrl = useSyncExternalStore(subscribeToTopic, topicFromLocation, topicFromServer)
-  const [chosen, setChosen] = useState<string | null>(null)
   const [leadNeed, setLeadNeed] = useState("")
-  const topic = chosen ?? topicFromUrl
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -94,7 +74,6 @@ export function ContactSection({
         email: String(data.get("email") ?? ""),
         company: String(data.get("company") ?? ""),
         leadNeed: selectedNeed,
-        topic: String(data.get("topic") ?? ""),
         message: String(data.get("message") ?? ""),
         consent: data.get("consent") === "on",
         hp_field: String(data.get("hp_field") ?? ""),
@@ -192,40 +171,6 @@ export function ContactSection({
                 </svg>
               </span>
               <FieldError id="contact-lead-need-error" message={fieldErrors.leadNeed} />
-            </label>
-            <label className="block">
-              <span className="font-medium">{topicLabel}</span>
-              <span className="relative block">
-                <select
-                  name="topic"
-                  required
-                  value={topic}
-                  onChange={(event) => setChosen(event.target.value)}
-                  aria-invalid={fieldErrors.topic ? true : undefined}
-                  aria-describedby={fieldErrors.topic ? "contact-topic-error" : undefined}
-                  className={`${fieldClass} appearance-none pr-8 ${topic ? "" : "text-text-muted"} [&_option]:text-ink`}
-                >
-                  <option value="" disabled>
-                    Select one
-                  </option>
-                  {contactTopics.map((item) => (
-                    <option key={item.slug} value={item.slug}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="pointer-events-none absolute top-1/2 right-0 size-5 -translate-y-1/2"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </span>
-              <FieldError id="contact-topic-error" message={fieldErrors.topic} />
             </label>
             <label className="block">
               <span className="font-medium">{messageLabel}</span>

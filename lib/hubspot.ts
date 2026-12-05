@@ -51,9 +51,15 @@ export type HubSpotConfig = {
   region: string
 }
 
+export type HubSpotFieldError = {
+  errorType?: string
+  message?: string
+  name?: string
+}
+
 export type HubSpotResult =
   | { ok: true; status: number }
-  | { ok: false; status: number; message: string }
+  | { ok: false; status: number; message: string; errors?: HubSpotFieldError[] }
 
 export function hubSpotFormsHost(region: string = hubspotAccount.region) {
   const hublet = region.trim().toLowerCase() || hubspotAccount.region
@@ -62,7 +68,8 @@ export function hubSpotFormsHost(region: string = hubspotAccount.region) {
 }
 
 export function readHubSpotConfig(env: NodeJS.ProcessEnv = process.env): HubSpotConfig | null {
-  const portalId = env.HUBSPOT_PORTAL_ID?.trim() ?? ""
+  const configured = env.HUBSPOT_PORTAL_ID?.trim() ?? ""
+  const portalId = configured || hubspotAccount.portalId
   if (!PORTAL_ID.test(portalId)) return null
   return {
     portalId,
@@ -115,15 +122,29 @@ function scrub(message: string) {
   return message.replace(/\s+/g, " ").trim().slice(0, 500)
 }
 
-function errorDetail(status: number, text: string) {
+function fieldErrors(text: string): HubSpotFieldError[] {
+  try {
+    const parsed = JSON.parse(text) as { errors?: unknown }
+    if (!Array.isArray(parsed.errors)) return []
+    return parsed.errors.flatMap((item) => {
+      if (!item || typeof item !== "object") return []
+      const record = item as Record<string, unknown>
+      const error: HubSpotFieldError = {}
+      if (typeof record.errorType === "string") error.errorType = scrub(record.errorType)
+      if (typeof record.message === "string") error.message = scrub(record.message)
+      if (typeof record.name === "string") error.name = scrub(record.name)
+      return [error]
+    })
+  } catch {
+    return []
+  }
+}
+
+function errorDetail(status: number, text: string, errors: HubSpotFieldError[]) {
   let detail = text
   try {
-    const parsed = JSON.parse(text) as {
-      message?: unknown
-      errors?: { message?: unknown; errorType?: unknown }[]
-    }
-    const first = parsed.errors?.[0]
-    const parts = [parsed.message, first?.errorType, first?.message].filter(
+    const parsed = JSON.parse(text) as { message?: unknown }
+    const parts = [parsed.message, errors[0]?.errorType, errors[0]?.message].filter(
       (part): part is string => typeof part === "string" && part.trim() !== "",
     )
     if (parts.length > 0) detail = parts.join(": ")
@@ -172,10 +193,12 @@ async function postOnce(
     }
 
     const text = await response.text().catch(() => "")
+    const errors = fieldErrors(text)
     return {
       ok: false,
       status: response.status,
-      message: errorDetail(response.status, text),
+      message: errorDetail(response.status, text, errors),
+      errors,
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "HubSpot submit failed"

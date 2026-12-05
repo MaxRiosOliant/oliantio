@@ -1,4 +1,4 @@
-import { BUSINESS_UNIT } from "../../config/hubspot.ts"
+import { BUSINESS_UNIT, hubspotAccount } from "../../config/hubspot.ts"
 import { formContext, formGuid, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
 
 import { hiddenEmailFields } from "./attribution.ts"
@@ -7,7 +7,6 @@ import { formBody, formSubject, type FormEmail } from "./email.ts"
 import { admit, jsonError } from "./http.ts"
 import { leadNeedLabel } from "./lead-need.ts"
 import { contactSchema, fieldErrorsFrom, type ContactInput } from "./schema.ts"
-import { contactTopicLabel } from "./topics.ts"
 
 export function contactFields(data: ContactInput) {
   return [
@@ -16,7 +15,6 @@ export function contactFields(data: ContactInput) {
     { label: "Company", value: data.company },
     { label: "What would you like help with?", value: leadNeedLabel(data.leadNeed) },
     { label: "lead_need", value: data.leadNeed },
-    { label: "What can we help with?", value: contactTopicLabel(data.topic) },
     { label: "Message", value: data.message },
     { label: "Consent", value: "Yes" },
     ...hiddenEmailFields(data),
@@ -26,25 +24,19 @@ export function contactFields(data: ContactInput) {
 export function buildContactEmail(data: ContactInput, submittedAt: Date): FormEmail {
   return {
     replyTo: data.email,
-    subject: formSubject(`Contact: ${contactTopicLabel(data.topic)}`, data.name),
+    subject: formSubject(`Contact: ${leadNeedLabel(data.leadNeed)}`, data.name),
     text: formBody(contactFields(data), data.pageUrl, submittedAt),
   }
 }
 
-function contactMessage(data: ContactInput) {
-  const topic = contactTopicLabel(data.topic)
-  if (!topic) return data.message
-  return `${data.message}\n\nWhat can we help with: ${topic}`
-}
-
 export function contactSubmission(data: ContactInput, cookieHeader: string | null): HubSpotSubmission {
   return {
-    formGuid: formGuid("HUBSPOT_FORM_CONTACT"),
+    formGuid: formGuid("HUBSPOT_FORM_CONTACT") || hubspotAccount.contactFormId,
     fields: hubspotFields([
       { name: "email", value: data.email },
       { name: "firstname", value: data.name },
       { name: "company", value: data.company },
-      { name: "message", value: contactMessage(data), multiline: true },
+      { name: "message", value: data.message, multiline: true },
       { name: "business_unit", value: BUSINESS_UNIT },
       { name: "lead_need", value: data.leadNeed },
       { name: "utm_source", value: data.utm_source },

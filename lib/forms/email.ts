@@ -60,7 +60,9 @@ export async function sendFormEmail(message: FormEmail) {
     text: message.text,
   })
   if (error) {
-    throw new Error(error.message)
+    const statusCode =
+      typeof error.statusCode === "number" && error.statusCode > 0 ? ` ${error.statusCode}` : ""
+    throw new Error(`Resend${statusCode}: ${error.message}`)
   }
   if (!data?.id) {
     throw new Error("Resend did not return an email id")
