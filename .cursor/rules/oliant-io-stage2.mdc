@@ -30,8 +30,8 @@ alwaysApply: true
 - Each site's Organization JSON-LD lists the other domain in `sameAs`.
 
 ## Forms, CRM, analytics
-- Leads go to the shared Oliant HubSpot account (same one oliant.com uses). Every oliant.io submission sets `business_unit = AI Automation & Operations`.
-- Keep our own Next.js form UI; submit server-side to HubSpot's Forms API v3 secure endpoint `POST https://api.hsforms.com/submissions/v3/integration/secure/submit/{portalId}/{formGuid}` with a private-app token, passing `context.hutk` (hubspotutk cookie), `pageUri`, `pageName`.
+- Leads go to the shared Oliant HubSpot account (same one oliant.com uses). Every oliant.io submission sets `business_unit` to `ai_automation` (HubSpot rejects the label "AI Automation & Operations"). `lead_need` is sent as the internal value in `docs/stage2/COPY.md`.
+- Keep our own Next.js form UI; submit server-side to HubSpot's unauthenticated Forms API v3. This account rejects private app tokens. This portal is hublet na2, so when `HUBSPOT_REGION=na2` the host is `POST https://api-na2.hsforms.com/submissions/v3/integration/submit/{portalId}/{formGuid}` with no Authorization header. Body is `fields[]` and `context` { hutk (hubspotutk cookie), pageUri, pageName }.
 - Keep honeypot + time check before the HubSpot call. Resend email is only the fallback when HubSpot fails; log failures.
 - Newsletter: oliant.io's own HubSpot subscription type/list, separate from oliant.com's. Campaign Monitor is retired after migration.
 - GA4 stays oliant.io-only (G-TRJ5D6DPZ8), production only. Keep `careers_click` and `generate_lead`; add `lead_need` param.

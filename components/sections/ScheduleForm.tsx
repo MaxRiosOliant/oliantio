@@ -4,9 +4,10 @@ import Image from "next/image"
 import type { FormEvent } from "react"
 
 import { FieldError, FormBanner, Honeypot, Spinner, useFormSubmit } from "@/components/forms/FormControls"
-import { buttonClassName } from "@/components/ui/ButtonLink"
+import { ButtonLink, buttonClassName } from "@/components/ui/ButtonLink"
 import { focusRingLight } from "@/components/ui/focus"
 import { fieldClassName } from "@/components/ui/field"
+import { publicMeetingsUrl } from "@/lib/forms/meetings"
 import { formNames } from "@/lib/forms/messages"
 
 type ScheduleFormProps = {
@@ -18,6 +19,8 @@ type ScheduleFormProps = {
   messagePlaceholder: string
   topicLabel: string
   topics: string[]
+  meetingsLabel: string
+  fallbackText: string
   submit: string
   image: {
     src: string
@@ -36,10 +39,13 @@ export function ScheduleForm({
   messagePlaceholder,
   topicLabel,
   topics,
+  meetingsLabel,
+  fallbackText,
   submit,
   image,
 }: ScheduleFormProps) {
   const { fieldErrors, sending, submit: send, banner } = useFormSubmit(formNames.schedule)
+  const meetingsHref = publicMeetingsUrl(process.env.NEXT_PUBLIC_HUBSPOT_MEETINGS_URL)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -57,7 +63,16 @@ export function ScheduleForm({
     <section className="bg-white py-section text-ink">
       <div className="site-container">
         <div className="grid items-start gap-x-40 gap-y-16 [grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr))]">
-          <form className="relative flex flex-col gap-8" onSubmit={onSubmit} noValidate>
+          <div className="flex flex-col gap-8">
+            {meetingsHref ? (
+              <div className="flex flex-col items-start gap-4">
+                <ButtonLink href={meetingsHref} tone="onLight">
+                  {meetingsLabel}
+                </ButtonLink>
+                <p className="text-base leading-[1.6]">{fallbackText}</p>
+              </div>
+            ) : null}
+            <form className="relative flex flex-col gap-8" onSubmit={onSubmit} noValidate>
             <Honeypot />
             <label className="block">
               <span className="font-medium">{nameLabel}</span>
@@ -130,6 +145,7 @@ export function ScheduleForm({
               <FormBanner kind={banner} className="mt-4 text-base" />
             </div>
           </form>
+          </div>
           <div className="relative aspect-[592/563] w-full overflow-hidden rounded-2xl">
             <Image
               src={image.src}

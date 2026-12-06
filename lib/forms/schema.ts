@@ -1,6 +1,6 @@
 import * as z from "zod"
 
-import { contactTopicSlugs } from "./topics.ts"
+import { leadNeedValues } from "./lead-need.ts"
 
 const requiredText = z
   .string({ error: "This field is required." })
@@ -19,6 +19,25 @@ export const emailSchema = z
 
 const pageUrlSchema = z.string().trim().max(2000).default("")
 
+/** Hidden fields. Invalid or oversized values are dropped instead of failing the form. */
+function trackedString(max: number) {
+  return z.string().catch("").transform((value) =>
+    value
+      .replace(/[\u0000-\u001F\u007F]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, max),
+  )
+}
+
+const attributionSchema = {
+  pageUrl: pageUrlSchema,
+  pageName: trackedString(300),
+  utm_source: trackedString(200),
+  utm_medium: trackedString(200),
+  utm_campaign: trackedString(200),
+}
+
 export const scheduleTopics = [
   "Web Development",
   "QA & Testing",
@@ -35,27 +54,27 @@ export const scheduleSchema = z.object({
     .min(1, "This field is required.")
     .max(5000, "Must be 5000 characters or fewer."),
   topic: z.union([z.literal(""), z.enum(scheduleTopics)]).default(""),
-  pageUrl: pageUrlSchema,
+  ...attributionSchema,
 })
 
 export const newsletterSchema = z.object({
   email: emailSchema,
   terms: z.literal(true, { error: "Please accept the Terms and Conditions." }),
-  pageUrl: pageUrlSchema,
+  ...attributionSchema,
 })
 
 export const contactSchema = z.object({
   name: requiredText,
   email: emailSchema,
   company: optionalText,
-  topic: z.enum(contactTopicSlugs, { error: "Select what we can help with." }),
+  leadNeed: z.enum(leadNeedValues, { error: "Select what you would like help with." }),
   message: z
     .string({ error: "This field is required." })
     .trim()
     .min(20, "Enter at least 20 characters.")
     .max(2000, "Must be 2000 characters or fewer."),
   consent: z.literal(true, { error: "Please accept the Privacy Policy." }),
-  pageUrl: pageUrlSchema,
+  ...attributionSchema,
 })
 
 export type ScheduleInput = z.infer<typeof scheduleSchema>

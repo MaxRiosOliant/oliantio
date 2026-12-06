@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useState, useSyncExternalStore } from "react"
+import { useState } from "react"
 import type { FormEvent } from "react"
 
 import { FieldError, FormBanner, Honeypot, Spinner, useFormSubmit } from "@/components/forms/FormControls"
@@ -10,8 +10,8 @@ import { buttonClassName, ButtonLink } from "@/components/ui/ButtonLink"
 import { checkboxClass, checkboxMarkClass, fieldClassName } from "@/components/ui/field"
 import { linkOnLightClass } from "@/components/ui/link"
 import { site } from "@/config/site"
+import { leadNeedOptions } from "@/lib/forms/lead-need"
 import { formNames } from "@/lib/forms/messages"
-import { contactTopics, isContactTopic } from "@/lib/forms/topics"
 
 type Office = {
   city: string
@@ -25,7 +25,7 @@ type ContactSectionProps = {
   nameLabel: string
   emailLabel: string
   companyLabel: string
-  topicLabel: string
+  leadNeedLabel: string
   messageLabel: string
   consent: string
   consentLinkText: string
@@ -45,25 +45,11 @@ function telHref(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, "")}`
 }
 
-function subscribeToTopic(onStoreChange: () => void) {
-  window.addEventListener("popstate", onStoreChange)
-  return () => window.removeEventListener("popstate", onStoreChange)
-}
-
-function topicFromLocation() {
-  const requested = new URLSearchParams(window.location.search).get("topic")
-  return requested && isContactTopic(requested) ? requested : ""
-}
-
-function topicFromServer() {
-  return ""
-}
-
 export function ContactSection({
   nameLabel,
   emailLabel,
   companyLabel,
-  topicLabel,
+  leadNeedLabel,
   messageLabel,
   consent,
   consentLinkText,
@@ -75,22 +61,25 @@ export function ContactSection({
   offices,
 }: ContactSectionProps) {
   const { fieldErrors, sending, submit: send, banner } = useFormSubmit(formNames.contact)
-  const topicFromUrl = useSyncExternalStore(subscribeToTopic, topicFromLocation, topicFromServer)
-  const [chosen, setChosen] = useState<string | null>(null)
-  const topic = chosen ?? topicFromUrl
+  const [leadNeed, setLeadNeed] = useState("")
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    await send("/api/forms/contact-us", {
-      name: String(data.get("name") ?? ""),
-      email: String(data.get("email") ?? ""),
-      company: String(data.get("company") ?? ""),
-      topic: String(data.get("topic") ?? ""),
-      message: String(data.get("message") ?? ""),
-      consent: data.get("consent") === "on",
-      hp_field: String(data.get("hp_field") ?? ""),
-    })
+    const selectedNeed = String(data.get("leadNeed") ?? "")
+    await send(
+      "/api/forms/contact-us",
+      {
+        name: String(data.get("name") ?? ""),
+        email: String(data.get("email") ?? ""),
+        company: String(data.get("company") ?? ""),
+        leadNeed: selectedNeed,
+        message: String(data.get("message") ?? ""),
+        consent: data.get("consent") === "on",
+        hp_field: String(data.get("hp_field") ?? ""),
+      },
+      { lead_need: selectedNeed },
+    )
   }
 
   const messageDescribedBy = [
@@ -150,22 +139,22 @@ export function ContactSection({
               <FieldError id="contact-company-error" message={fieldErrors.company} />
             </label>
             <label className="block">
-              <span className="font-medium">{topicLabel}</span>
+              <span className="font-medium">{leadNeedLabel}</span>
               <span className="relative block">
                 <select
-                  name="topic"
+                  name="leadNeed"
                   required
-                  value={topic}
-                  onChange={(event) => setChosen(event.target.value)}
-                  aria-invalid={fieldErrors.topic ? true : undefined}
-                  aria-describedby={fieldErrors.topic ? "contact-topic-error" : undefined}
-                  className={`${fieldClass} appearance-none pr-8 ${topic ? "" : "text-text-muted"} [&_option]:text-ink`}
+                  value={leadNeed}
+                  onChange={(event) => setLeadNeed(event.target.value)}
+                  aria-invalid={fieldErrors.leadNeed ? true : undefined}
+                  aria-describedby={fieldErrors.leadNeed ? "contact-lead-need-error" : undefined}
+                  className={`${fieldClass} appearance-none pr-8 ${leadNeed ? "" : "text-text-muted"} [&_option]:text-ink`}
                 >
                   <option value="" disabled>
                     Select one
                   </option>
-                  {contactTopics.map((item) => (
-                    <option key={item.slug} value={item.slug}>
+                  {leadNeedOptions.map((item) => (
+                    <option key={item.value} value={item.value}>
                       {item.label}
                     </option>
                   ))}
@@ -181,7 +170,7 @@ export function ContactSection({
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </span>
-              <FieldError id="contact-topic-error" message={fieldErrors.topic} />
+              <FieldError id="contact-lead-need-error" message={fieldErrors.leadNeed} />
             </label>
             <label className="block">
               <span className="font-medium">{messageLabel}</span>
