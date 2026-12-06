@@ -12,6 +12,7 @@ import { linkOnLightClass } from "@/components/ui/link"
 import { site } from "@/config/site"
 import { leadNeedOptions } from "@/lib/forms/lead-need"
 import { formNames } from "@/lib/forms/messages"
+import { HONEYPOT_FIELD } from "@/lib/forms/spam"
 
 type Office = {
   city: string
@@ -76,7 +77,7 @@ export function ContactSection({
         leadNeed: selectedNeed,
         message: String(data.get("message") ?? ""),
         consent: data.get("consent") === "on",
-        hp_field: String(data.get("hp_field") ?? ""),
+        [HONEYPOT_FIELD]: String(data.get(HONEYPOT_FIELD) ?? ""),
       },
       { lead_need: selectedNeed },
     )
@@ -94,7 +95,6 @@ export function ContactSection({
       <div className="site-container">
         <div className="grid items-start gap-16 desk:grid-cols-2">
           <form className="relative flex min-w-0 flex-col gap-8" aria-label="Contact us" onSubmit={onSubmit} noValidate>
-            <Honeypot />
             <label className="block">
               <span className="font-medium">{nameLabel}</span>
               <input
@@ -240,6 +240,7 @@ export function ContactSection({
               </button>
               <FormBanner kind={banner} className="mt-4 text-base" />
             </div>
+            <Honeypot />
           </form>
           <aside className="min-w-0 rounded-main bg-mist px-8 py-10 desk:px-12 desk:py-12">
             <h2 className="trim-text text-[length:var(--size-2rem)] leading-[1.1] font-bold tracking-[-0.03em]">

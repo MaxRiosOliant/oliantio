@@ -19,11 +19,16 @@ export async function readJson(request: Request) {
 
 export type Admission =
   | { type: "proceed"; body: unknown }
+  | { type: "honeypot"; body: unknown }
   | { type: "done"; response: Response }
 
-/** Rate limit, honeypot, and minimum time. Honeypot hits look like success. */
-function blocked(request: Request, reason: string, response: Response): Admission {
+function logBlocked(request: Request, reason: string) {
   console.log(`form blocked ${reason} ${new URL(request.url).pathname}`)
+}
+
+/** Rate limit, honeypot, and minimum time. Honeypot hits look like success to the sender. */
+function blocked(request: Request, reason: string, response: Response): Admission {
+  logBlocked(request, reason)
   return { type: "done", response }
 }
 
@@ -34,7 +39,8 @@ export async function admit(request: Request, now = Date.now()): Promise<Admissi
 
   const body = await readJson(request)
   if (honeypotFilled(body)) {
-    return blocked(request, "honeypot", jsonOk())
+    logBlocked(request, "honeypot")
+    return { type: "honeypot", body }
   }
 
   if (!timingOk(body, now)) {

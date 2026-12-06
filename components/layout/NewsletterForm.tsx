@@ -9,6 +9,7 @@ import { buttonClassName } from "@/components/ui/ButtonLink"
 import { checkboxClass, checkboxMarkClass, fieldClassName, fieldLabelClass } from "@/components/ui/field"
 import { linkOnLightClass } from "@/components/ui/link"
 import { formNames } from "@/lib/forms/messages"
+import { HONEYPOT_FIELD } from "@/lib/forms/spam"
 
 export function NewsletterForm() {
   const footer = home.footer
@@ -25,13 +26,12 @@ export function NewsletterForm() {
     await submit("/api/forms/newsletter", {
       email: String(data.get("email") ?? ""),
       terms: Boolean(terms?.checked),
-      hp_field: String(data.get("hp_field") ?? ""),
+      [HONEYPOT_FIELD]: String(data.get(HONEYPOT_FIELD) ?? ""),
     })
   }
 
   return (
     <form className="relative mb-[15px] flex flex-col items-start gap-4 py-[var(--size-2rem)]" onSubmit={onSubmit} noValidate>
-      <Honeypot />
       <label htmlFor="email" className={`trim-text text-lg leading-[1.6] ${fieldLabelClass("onLight")}`}>
         {footer.emailLabel}
       </label>
@@ -93,6 +93,7 @@ export function NewsletterForm() {
         {footer.subscribe}
       </button>
       <FormBanner kind={banner} />
+      <Honeypot />
     </form>
   )
 }

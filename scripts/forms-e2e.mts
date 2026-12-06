@@ -6,6 +6,7 @@
 // node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/forms-e2e.mts
 
 import { readFileSync } from "node:fs"
+import { HONEYPOT_FIELD } from "../lib/forms/spam.ts"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -42,7 +43,7 @@ async function submit(pathname: string, body: Record<string, unknown>) {
     method: "POST",
     headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.50" },
     body: JSON.stringify({
-      hp_field: "",
+      [HONEYPOT_FIELD]: "",
       startedAt,
       pageUrl: `${baseUrl}${pathname}`,
       pageName: "E2E",
