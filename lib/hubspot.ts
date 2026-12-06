@@ -32,10 +32,17 @@ export type HubSpotContext = {
   pageName?: string
 }
 
+export type HubSpotCommunicationConsent = {
+  value: true
+  subscriptionTypeId: number
+  text: string
+}
+
 export type HubSpotLegalConsent = {
   consent: {
     consentToProcess: true
     text: string
+    communications: HubSpotCommunicationConsent[]
   }
 }
 

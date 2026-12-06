@@ -59,7 +59,7 @@ export const scheduleSchema = z.object({
 
 export const newsletterSchema = z.object({
   email: emailSchema,
-  terms: z.literal(true, { error: "Please accept the Terms and Conditions." }),
+  terms: z.literal(true, { error: "Please confirm you want to receive the newsletter." }),
   ...attributionSchema,
 })
 

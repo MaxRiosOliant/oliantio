@@ -8,8 +8,29 @@ import { admit, jsonError } from "./http.ts"
 import { formNames } from "./messages.ts"
 import { fieldErrorsFrom, newsletterSchema, type NewsletterInput } from "./schema.ts"
 
-/** Same words as content/home.ts footer.terms. */
-export const NEWSLETTER_CONSENT_TEXT = "Terms and Conditions"
+/** consentToProcess text. Same words as content/home.ts footer.processingConsent. */
+export const NEWSLETTER_CONSENT_TEXT =
+  "I agree to the processing of my information as described in the Privacy Policy."
+
+/** Footer checkbox label. Same words as content/home.ts footer.terms. */
+export const NEWSLETTER_COMMUNICATION_TEXT =
+  "I agree to receive the OLIANT newsletter and accept the Privacy Policy. You can unsubscribe at any time."
+
+const SUBSCRIPTION_ID_ENV = "HUBSPOT_NEWSLETTER_SUBSCRIPTION_ID"
+const SUBSCRIPTION_ID = /^[1-9]\d{0,15}$/
+
+export function newsletterSubscriptionId(env: NodeJS.ProcessEnv = process.env): number | null {
+  const raw = env[SUBSCRIPTION_ID_ENV]?.trim() ?? ""
+  if (!SUBSCRIPTION_ID.test(raw)) return null
+  const id = Number(raw)
+  return Number.isSafeInteger(id) ? id : null
+}
+
+function missingSubscriptionMessage(env: NodeJS.ProcessEnv) {
+  const raw = env[SUBSCRIPTION_ID_ENV]?.trim() ?? ""
+  const problem = raw === "" ? "is missing" : "is not a subscription id"
+  return `Missing HubSpot subscription id: ${SUBSCRIPTION_ID_ENV} ${problem}`
+}
 
 export function newsletterFields(data: NewsletterInput) {
   return [
@@ -30,9 +51,11 @@ export function buildNewsletterEmail(data: NewsletterInput, submittedAt: Date): 
 export function newsletterSubmission(
   data: NewsletterInput,
   cookieHeader: string | null,
+  env: NodeJS.ProcessEnv = process.env,
 ): HubSpotSubmission {
-  return {
-    formGuid: formGuid("HUBSPOT_FORM_NEWSLETTER"),
+  const subscriptionTypeId = newsletterSubscriptionId(env)
+  const submission: HubSpotSubmission = {
+    formGuid: formGuid("HUBSPOT_FORM_NEWSLETTER", env),
     fields: hubspotFields([
       { name: "email", value: data.email },
       { name: "business_unit", value: BUSINESS_UNIT },
@@ -41,20 +64,39 @@ export function newsletterSubmission(
       { name: "utm_campaign", value: data.utm_campaign },
     ]),
     context: formContext(cookieHeader, data.pageUrl, data.pageName),
-    legalConsentOptions: {
-      consent: {
-        consentToProcess: true,
-        text: NEWSLETTER_CONSENT_TEXT,
-      },
+  }
+  if (subscriptionTypeId === null) return submission
+  submission.legalConsentOptions = {
+    consent: {
+      consentToProcess: true,
+      text: NEWSLETTER_CONSENT_TEXT,
+      communications: [
+        {
+          value: true,
+          subscriptionTypeId,
+          text: NEWSLETTER_COMMUNICATION_TEXT,
+        },
+      ],
     },
   }
+  return submission
 }
 
-export function handleNewsletter(request: Request, now = Date.now(), delivery?: FormDelivery) {
-  return submitNewsletter(request, now, resolveDelivery(delivery))
+export function handleNewsletter(
+  request: Request,
+  now = Date.now(),
+  delivery?: FormDelivery,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  return submitNewsletter(request, now, resolveDelivery(delivery), env)
 }
 
-async function submitNewsletter(request: Request, now: number, delivery: FormDelivery) {
+async function submitNewsletter(
+  request: Request,
+  now: number,
+  delivery: FormDelivery,
+  env: NodeJS.ProcessEnv,
+) {
   const admission = await admit(request, now)
   if (admission.type === "done") return admission.response
 
@@ -62,10 +104,21 @@ async function submitNewsletter(request: Request, now: number, delivery: FormDel
   if (!parsed.success) return jsonError(400, fieldErrorsFrom(parsed.error))
 
   const data = parsed.data
+  const gated =
+    newsletterSubscriptionId(env) === null
+      ? {
+          ...delivery,
+          submitHubSpot: async () => ({
+            ok: false as const,
+            status: 0,
+            message: missingSubscriptionMessage(env),
+          }),
+        }
+      : delivery
   return deliverLead(
-    newsletterSubmission(data, request.headers.get("cookie")),
+    newsletterSubmission(data, request.headers.get("cookie"), env),
     buildNewsletterEmail(data, new Date(now)),
-    delivery,
+    gated,
   )
 }
 

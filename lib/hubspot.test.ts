@@ -93,6 +93,38 @@ describe("HubSpot forms host", () => {
     assert.equal(body.fields.find((field) => field.name === "business_unit")?.value, "ai_automation")
     assert.equal(body.fields[0]?.objectTypeId, "0-1")
     assert.equal(body.context.pageUri, "https://www.oliant.io/contact-us")
+    assert.equal("legalConsentOptions" in body, false)
+  })
+
+  it("posts communication consent with a numeric subscription type id", async () => {
+    let body = ""
+    const fetchImpl: typeof fetch = async (_url, init) => {
+      body = String(init?.body ?? "")
+      return jsonResponse(200, { inlineMessage: "" })
+    }
+    const result = await submitHubSpotForm(
+      submission({
+        legalConsentOptions: {
+          consent: {
+            consentToProcess: true,
+            text: "Terms and Conditions",
+            communications: [
+              { value: true, subscriptionTypeId: 987654, text: "Terms and Conditions" },
+            ],
+          },
+        },
+      }),
+      config,
+      fetchImpl,
+    )
+    assert.equal(result.ok, true)
+    assert.deepEqual(JSON.parse(body).legalConsentOptions, {
+      consent: {
+        consentToProcess: true,
+        text: "Terms and Conditions",
+        communications: [{ value: true, subscriptionTypeId: 987654, text: "Terms and Conditions" }],
+      },
+    })
   })
 
   it("does not retry a 4xx or a redirect", async () => {
