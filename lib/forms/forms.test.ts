@@ -11,7 +11,7 @@ import { FORM_ERROR, formNames } from "./messages.ts"
 import { subscriberAccepted } from "./newsletter.ts"
 import { handleSchedule } from "./schedule.ts"
 import { RATE_LIMIT, resetRateLimit } from "./spam.ts"
-import { handleNewsletter, NEWSLETTER_CONSENT_TEXT } from "./subscribe.ts"
+import { handleNewsletter, NEWSLETTER_CONSENT_TEXT, newsletterSubscriptionId } from "./subscribe.ts"
 import { captureLandingUtm, readLandingUtm } from "./utm.ts"
 
 const now = Date.parse("2026-11-21T18:00:00.000Z")
@@ -596,7 +596,25 @@ function acceptedHubSpot(submissions: HubSpotSubmission[], emails: FormEmail[] =
   }
 }
 
+const newsletterEnv = {
+  NODE_ENV: "test",
+  HUBSPOT_NEWSLETTER_SUBSCRIPTION_ID: "  987654  ",
+} as const
+
 describe("newsletter", () => {
+  it("reads a positive integer subscription id", () => {
+    assert.equal(newsletterSubscriptionId(newsletterEnv), 987654)
+    assert.equal(newsletterSubscriptionId({ NODE_ENV: "test" }), null)
+    assert.equal(
+      newsletterSubscriptionId({ NODE_ENV: "test", HUBSPOT_NEWSLETTER_SUBSCRIPTION_ID: "0" }),
+      null,
+    )
+    assert.equal(
+      newsletterSubscriptionId({ NODE_ENV: "test", HUBSPOT_NEWSLETTER_SUBSCRIPTION_ID: "12abc" }),
+      null,
+    )
+  })
+
   it("requires the terms checkbox", async () => {
     const submissions: HubSpotSubmission[] = []
     const response = await handleNewsletter(
@@ -617,6 +635,7 @@ describe("newsletter", () => {
       post("http://local/api/forms/newsletter", ready({ email: "  Ada@Example.com  ", terms: true })),
       now,
       acceptedHubSpot(submissions, emails),
+      newsletterEnv,
     )
     assert.equal(response.status, 200)
     assert.equal(emails.length, 0)
@@ -626,10 +645,58 @@ describe("newsletter", () => {
       submissions[0]?.fields.find((field) => field.name === "business_unit")?.value,
       BUSINESS_UNIT,
     )
-    assert.equal(submissions[0]?.legalConsentOptions?.consent.consentToProcess, true)
-    assert.equal(submissions[0]?.legalConsentOptions?.consent.text, NEWSLETTER_CONSENT_TEXT)
+    assert.deepEqual(submissions[0]?.legalConsentOptions, {
+      consent: {
+        consentToProcess: true,
+        text: NEWSLETTER_CONSENT_TEXT,
+        communications: [
+          {
+            value: true,
+            subscriptionTypeId: 987654,
+            text: NEWSLETTER_CONSENT_TEXT,
+          },
+        ],
+      },
+    })
     const home = readFileSync(new URL("../../content/home.ts", import.meta.url), "utf8")
     assert.match(home, new RegExp(`terms: "${NEWSLETTER_CONSENT_TEXT}"`))
+    const formSource = readFileSync(
+      new URL("../../components/layout/NewsletterForm.tsx", import.meta.url),
+      "utf8",
+    )
+    assert.match(formSource, /name="terms"[\s\S]*?required[\s\S]*?defaultChecked=\{false\}/)
+  })
+
+  it("emails the signup when the subscription id is missing and does not call HubSpot", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const emails: FormEmail[] = []
+    const logged: string[] = []
+    const original = console.error
+    console.error = (message?: unknown) => {
+      logged.push(String(message))
+    }
+    try {
+      const response = await handleNewsletter(
+        post("http://local/api/forms/newsletter", ready({ email: "ada@example.com", terms: true })),
+        now,
+        {
+          submitHubSpot: async (submission) => {
+            submissions.push(submission)
+            return { ok: true as const, status: 200, host: "https://api-na2.hsforms.com", formId: "x" }
+          },
+          sendEmail: async (message) => {
+            emails.push(message)
+          },
+        },
+        { NODE_ENV: "test" },
+      )
+      assert.equal(response.status, 200)
+      assert.equal(submissions.length, 0)
+      assert.equal(emails.length, 1)
+      assert.match(logged.join("\n"), /HUBSPOT_NEWSLETTER_SUBSCRIPTION_ID is missing/)
+    } finally {
+      console.error = original
+    }
   })
 
   it("emails the signup when HubSpot fails", async () => {
@@ -646,6 +713,7 @@ describe("newsletter", () => {
           emails.push(message)
         },
       },
+      newsletterEnv,
     )
     assert.equal(response.status, 200)
     assert.equal(emails.length, 1)
@@ -664,6 +732,7 @@ describe("newsletter", () => {
           throw new Error("mailbox down")
         },
       },
+      newsletterEnv,
     )
     const body = await response.json()
     assert.equal(response.status, 500)

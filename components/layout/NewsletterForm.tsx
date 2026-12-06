@@ -47,6 +47,7 @@ export function NewsletterForm() {
             type="checkbox"
             name="terms"
             required
+            defaultChecked={false}
             aria-invalid={fieldErrors.terms ? true : undefined}
             aria-describedby={fieldErrors.terms ? "newsletter-terms-error" : undefined}
             className={checkboxClass}
