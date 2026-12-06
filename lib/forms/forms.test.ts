@@ -11,7 +11,12 @@ import { FORM_ERROR, formNames } from "./messages.ts"
 import { subscriberAccepted } from "./newsletter.ts"
 import { handleSchedule } from "./schedule.ts"
 import { RATE_LIMIT, resetRateLimit } from "./spam.ts"
-import { handleNewsletter, NEWSLETTER_CONSENT_TEXT, newsletterSubscriptionId } from "./subscribe.ts"
+import {
+  handleNewsletter,
+  NEWSLETTER_COMMUNICATION_TEXT,
+  NEWSLETTER_CONSENT_TEXT,
+  newsletterSubscriptionId,
+} from "./subscribe.ts"
 import { captureLandingUtm, readLandingUtm } from "./utm.ts"
 
 const now = Date.parse("2026-11-21T18:00:00.000Z")
@@ -624,7 +629,7 @@ describe("newsletter", () => {
     )
     const body = await response.json()
     assert.equal(response.status, 400)
-    assert.match(body.fieldErrors.terms, /Terms/)
+    assert.equal(body.fieldErrors.terms, "Please confirm you want to receive the newsletter.")
     assert.equal(submissions.length, 0)
   })
 
@@ -653,13 +658,16 @@ describe("newsletter", () => {
           {
             value: true,
             subscriptionTypeId: 987654,
-            text: NEWSLETTER_CONSENT_TEXT,
+            text: NEWSLETTER_COMMUNICATION_TEXT,
           },
         ],
       },
     })
     const home = readFileSync(new URL("../../content/home.ts", import.meta.url), "utf8")
-    assert.match(home, new RegExp(`terms: "${NEWSLETTER_CONSENT_TEXT}"`))
+    assert.ok(home.includes(`"${NEWSLETTER_COMMUNICATION_TEXT}"`))
+    assert.ok(home.includes(`"${NEWSLETTER_CONSENT_TEXT}"`))
+    assert.ok(home.includes('termsLink: "Privacy Policy"'))
+    assert.ok(home.includes('termsHref: "/privacy-policy"'))
     const formSource = readFileSync(
       new URL("../../components/layout/NewsletterForm.tsx", import.meta.url),
       "utf8",

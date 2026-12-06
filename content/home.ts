@@ -107,7 +107,11 @@ export const home = {
     schedule: "Schedule a Call",
     scheduleHref: "/schedule-a-call",
     emailLabel: "Your email address",
-    terms: "Terms and Conditions",
+    terms:
+      "I agree to receive the OLIANT newsletter and accept the Privacy Policy. You can unsubscribe at any time.",
+    termsLink: "Privacy Policy",
+    termsHref: "/privacy-policy",
+    processingConsent: "I agree to the processing of my information as described in the Privacy Policy.",
     subscribe: "Subscribe",
     socialTitle: "Follow Us",
     social: [

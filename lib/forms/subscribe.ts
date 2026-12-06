@@ -8,8 +8,13 @@ import { admit, jsonError } from "./http.ts"
 import { formNames } from "./messages.ts"
 import { fieldErrorsFrom, newsletterSchema, type NewsletterInput } from "./schema.ts"
 
+/** consentToProcess text. Same words as content/home.ts footer.processingConsent. */
+export const NEWSLETTER_CONSENT_TEXT =
+  "I agree to the processing of my information as described in the Privacy Policy."
+
 /** Footer checkbox label. Same words as content/home.ts footer.terms. */
-export const NEWSLETTER_CONSENT_TEXT = "Terms and Conditions"
+export const NEWSLETTER_COMMUNICATION_TEXT =
+  "I agree to receive the OLIANT newsletter and accept the Privacy Policy. You can unsubscribe at any time."
 
 const SUBSCRIPTION_ID_ENV = "HUBSPOT_NEWSLETTER_SUBSCRIPTION_ID"
 const SUBSCRIPTION_ID = /^[1-9]\d{0,15}$/
@@ -69,7 +74,7 @@ export function newsletterSubmission(
         {
           value: true,
           subscriptionTypeId,
-          text: NEWSLETTER_CONSENT_TEXT,
+          text: NEWSLETTER_COMMUNICATION_TEXT,
         },
       ],
     },
