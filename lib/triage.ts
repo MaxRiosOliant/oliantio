@@ -46,7 +46,11 @@ Categories:
 - job_seeker: someone looking for a job or an internship, or asking Oliant to review a CV. They are not asking to hire Oliant.
 - spam: scams, bulk promotions, crypto, gibberish, or a message with no real enquiry.
 
-Classify by what the sender is asking. The email domain does not decide the category, including when the domain looks synthetic. Use a lower confidence when the message could fit two categories.`
+Direction matters. An agency or company asking OLIANT to deliver work for it, or for its clients, is lead. A freelancer, agency, or contractor offering to deliver work for OLIANT, or for OLIANT's clients, is vendor_pitch. That includes white-label work, subcontracting, "additional support for your clients", and "currently available for new projects".
+
+Signs of automated sales outreach are vendor_pitch: an email subject in the Name field (for example "Re: Cooperation offer"), a generic greeting such as "Good day there", the sender's own website or signature block, and a request to "schedule a brief call" to present their services.
+
+The lead_need field is the answer to "What would you like help with?". It does not decide the category. Judge by the message. The email domain does not decide the category, including when the domain looks synthetic. Use a lower confidence when the message could fit two categories.`
 
 const modelOutput = z.object({
   category: z.string(),

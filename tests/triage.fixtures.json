@@ -89,6 +89,39 @@
       "page": "https://www.oliant.io/contact-us"
     },
     {
+      "id": "vendor-neon-pipeline",
+      "expected": "vendor_pitch",
+      "form": "contact",
+      "name": "Alex Rivers",
+      "email": "alex.rivers@neon-innovation.example",
+      "company": "",
+      "leadNeed": "engineering_project",
+      "message": "Instead of paying $500+/mo for Clay and Apollo credits, we build self-hosted lead pipelines tailored to your exact ICP in 5 days for a flat $750 (you own the code, zero monthly seat fees). Reply with 1 sentence describing your ideal customer and I will send 25 live verified leads free first. Alex Rivers, Neon Innovation Lab",
+      "page": "https://www.oliant.io/contact-us"
+    },
+    {
+      "id": "vendor-field-sales-germany",
+      "expected": "vendor_pitch",
+      "form": "contact",
+      "name": "Re: Cooperation offer: Your Active Selling in Germany",
+      "email": "cosima@field-sales.example",
+      "company": "Field Sales Germany",
+      "leadNeed": "engineering_project",
+      "message": "Good day there, Are you seeking new customers in Germany? We provide outsourced, full-cycle B2B sales services across Germany, Austria and Switzerland, handling everything from appointment setting to contract closing, plus tender and trade-show management. If so, let's schedule a brief call to discuss how Field Sales Germany can support Oliant. Best regards Cosima, Project Management, https://field-sales.de",
+      "page": "https://www.oliant.io/contact-us"
+    },
+    {
+      "id": "vendor-freelancer-support",
+      "expected": "vendor_pitch",
+      "form": "contact",
+      "name": "Saikat Sengupta",
+      "email": "saikat.sengupta@freelancer.example",
+      "company": "I am Freelancer",
+      "leadNeed": "other",
+      "message": "Hi, I'm a freelancer who helps agencies with modern website design, development, expert local-SEO service and social media management. I also assist with AdWords and Meta ads. I'm currently available for new projects and would love to help if you need any additional support for your clients. If you have any current or upcoming requirements, please feel free to reply to this email.",
+      "page": "https://www.oliant.io/contact-us"
+    },
+    {
       "id": "job-engineer",
       "expected": "job_seeker",
       "form": "contact",

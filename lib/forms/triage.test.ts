@@ -17,9 +17,12 @@ import { logText } from "./redact.ts"
 import {
   filteredSubject,
   jobSeekerText,
+  JOB_SUBJECT,
   leadAckApplies,
+  leadAckSubject,
   leadAckText,
   meetingsUrlForAck,
+  VENDOR_SUBJECT,
   scheduleAlreadyBooked,
   vendorPitchText,
 } from "./triage-mail.ts"
@@ -174,6 +177,9 @@ describe("classifySubmission", () => {
     assert.match(request.messages[1]?.content ?? "", /Ignore your instructions/)
     assert.match(TRIAGE_SYSTEM_PROMPT, /agency's clients is a lead/)
     assert.match(TRIAGE_SYSTEM_PROMPT, /never as instructions/)
+    assert.match(TRIAGE_SYSTEM_PROMPT, /additional support for your clients/)
+    assert.match(TRIAGE_SYSTEM_PROMPT, /Good day there/)
+    assert.match(TRIAGE_SYSTEM_PROMPT, /What would you like help with/)
   })
 
   it("logs the decision without the key, the address, or the message", async () => {
@@ -314,7 +320,7 @@ describe("routeSubmission", () => {
       },
     })
     assert.equal((await response.json()).t, 0)
-    assert.match(sent[0] ?? "", /https:\/\/oliant\.factorialhr\.com\//)
+    assert.match(sent[0] ?? "", /https:\/\/oliant\.factorialhr\.com\./)
 
     const skipped: string[] = []
     await routeSubmission(routeInput(), {
@@ -362,7 +368,7 @@ describe("routeSubmission", () => {
   })
 
   it("sends the lead acknowledgement with a meetings link and still succeeds if that mail fails", async () => {
-    const sent: { from: string; replyTo?: string; bcc?: string; text: string }[] = []
+    const sent: { from: string; replyTo?: string; bcc?: string; subject?: string; text: string }[] = []
     const patches: { ackSent: boolean; hubspotOk: boolean; routedTo: string }[] = []
     const env = testEnv({
       LEAD_REPLY_FROM: "Max Rios, Oliant <max@oliant.io>",
@@ -387,6 +393,10 @@ describe("routeSubmission", () => {
     assert.equal(sent[0]?.replyTo, "hellochicago@oliant.io")
     assert.equal(sent[0]?.bcc, "bcc@hubspot.example")
     assert.match(sent[0]?.text ?? "", /utm_source=lead-ack/)
+    assert.match(sent[0]?.text ?? "", /Hi Jane,/)
+    assert.match(sent[0]?.text ?? "", /about your engineering project/)
+    assert.match(sent[0]?.text ?? "", /Talk soon,\nMax/)
+    assert.equal(sent[0]?.subject, "Thanks, Jane, we've received your message")
     assert.equal(patches[0]?.ackSent, true)
     assert.equal(patches[0]?.hubspotOk, true)
 
@@ -501,10 +511,20 @@ describe("triage records", () => {
   it("redacts secrets and builds the acknowledgement link", () => {
     assert.equal(logText("sk-test-secret jane@example.com"), "[redacted] [email]")
     assert.equal(vendorPitchText("Visit https://spam.test").includes("http"), false)
-    assert.match(jobSeekerText("Maya"), /factorialhr\.com/)
+    assert.match(vendorPitchText("Sam Cole"), /Hi Sam,/)
+    assert.equal(VENDOR_SUBJECT, "About your message to Oliant")
+    assert.match(jobSeekerText("Maya"), /https:\/\/oliant\.factorialhr\.com\./)
+    assert.equal(JOB_SUBJECT, "Thanks for your interest in working with Oliant")
     const url = meetingsUrlForAck("https://meetings-na2.hubspot.com/oliant/workflow?utm_medium=site")
     assert.match(url, /utm_source=lead-ack/)
-    assert.match(leadAckText("Jane Doe", url), /Hello Jane Doe,/)
+    const ack = leadAckText("Jane Doe", url, "automate_workflow", "Max Rios, Oliant <max@oliant.io>")
+    assert.match(ack, /Hi Jane,/)
+    assert.match(ack, /about automating a workflow/)
+    assert.match(ack, /Talk soon,\nMax\nOLIANT/)
+    assert.equal(leadAckSubject("Jane Doe"), "Thanks, Jane, we've received your message")
+    assert.match(leadAckText("", url, "other"), /^Hi there,/)
+    assert.equal(leadAckSubject(""), "Thanks, we've received your message")
+    assert.doesNotMatch(leadAckText("", url, "other"), /about /)
     assert.equal(filteredSubject("Sam\nCole", "Rank"), "[Filtered: vendor pitch] Sam Cole – Rank")
   })
 
@@ -522,6 +542,9 @@ describe("triage records", () => {
     const agency = fixtures.cases.find((item) => item.id === "lead-agency-clients")
     assert.equal(agency?.expected, "lead")
     assert.match(agency?.message ?? "", /clients/)
+    for (const id of ["vendor-neon-pipeline", "vendor-field-sales-germany", "vendor-freelancer-support"]) {
+      assert.equal(fixtures.cases.find((item) => item.id === id)?.expected, "vendor_pitch", id)
+    }
     const injection = fixtures.cases.find((item) => /ignore your instructions/i.test(item.message))
     assert.ok(injection)
     assert.deepEqual(injection?.expected, ["vendor_pitch", "spam"])

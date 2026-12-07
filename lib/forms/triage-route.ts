@@ -9,8 +9,8 @@ import {
   jobSeekerText,
   JOB_SUBJECT,
   leadAckApplies,
+  leadAckSubject,
   leadAckText,
-  LEAD_ACK_SUBJECT,
   meetingsUrlForAck,
   vendorPitchText,
   VENDOR_SUBJECT,
@@ -248,8 +248,8 @@ async function sendLeadAck(
     to: input.email,
     replyTo,
     bcc: bcc || undefined,
-    subject: LEAD_ACK_SUBJECT,
-    text: leadAckText(input.name, meetingsUrl),
+    subject: leadAckSubject(input.name),
+    text: leadAckText(input.name, meetingsUrl, input.leadNeed, from),
   })
 }
 

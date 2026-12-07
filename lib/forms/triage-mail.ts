@@ -2,43 +2,80 @@ import { site } from "../../config/site.ts"
 
 import { oneLine, safePageUrl } from "./email.ts"
 import { publicMeetingsUrl } from "./meetings.ts"
+import { splitPersonName } from "./name.ts"
 
-const NAME = /^[\p{L}][\p{L}\p{M} .'-]{0,60}$/u
+const GIVEN_NAME = /^[\p{L}][\p{L}\p{M}'-]{0,40}$/u
 
-export function greeting(name: string) {
-  const clean = oneLine(name)
-  if (NAME.test(clean)) return `Hello ${clean},`
-  return "Hello,"
+const ABOUT_NEED: Record<string, string> = {
+  automate_workflow: " about automating a workflow",
+  ai_reliability: " about making an AI feature reliable",
+  human_operations: " about human review and operations",
+  growth_funnel: " about rebuilding your growth funnel",
+  qa_team: " about a dedicated QA team",
+  engineering_project: " about your engineering project",
+}
+
+/** The firstname sent to HubSpot, when it is a plain given name. */
+export function givenName(fullName: string) {
+  const first = splitPersonName(oneLine(fullName)).firstname
+  if (GIVEN_NAME.test(first)) return first
+  return ""
+}
+
+function hi(fullName: string) {
+  const first = givenName(fullName)
+  return first ? `Hi ${first},` : "Hi there,"
+}
+
+/** Display name of a From header such as `Max Rios, Oliant <max@oliant.io>`. */
+export function senderFirstName(from: string) {
+  const display = from.replace(/<[^>]*>/g, " ").replace(/^"(.*)"$/, "$1")
+  return givenName(display)
+}
+
+function aboutNeed(leadNeed: string) {
+  return ABOUT_NEED[leadNeed] ?? ""
 }
 
 /** Plain text. No links. */
 export function vendorPitchText(name: string) {
-  return `${greeting(name)}
+  return `${hi(name)}
 
-Thank you for your note. Oliant is not looking for this kind of offer, and we will not reply further.
+Thanks for getting in touch. Our contact form is reserved for companies interested in our services, so we don't review sales, partnership or service offers sent through it, and we won't be following up on this message.
 
-Oliant`
+Please remove oliant.io from your outreach lists and don't use our contact form for future offers.
+
+Regards,
+OLIANT`
 }
 
 export function jobSeekerText(name: string) {
-  return `${greeting(name)}
+  const careersUrl = site.careersUrl.replace(/\/$/, "")
+  return `${hi(name)}
 
-Thank you for your interest in working at Oliant. We read applications on our careers site, and we do not review applications sent through this form.
+Thanks for your interest in joining OLIANT. We don't review applications sent through our contact form. You can see our open positions and apply at ${careersUrl}.
 
-${site.careersUrl}
-
-Oliant`
+Regards,
+OLIANT`
 }
 
-export function leadAckText(name: string, meetingsUrl: string) {
+export function leadAckSubject(name: string) {
+  const first = givenName(name)
+  if (!first) return "Thanks, we've received your message"
+  return `Thanks, ${first}, we've received your message`
+}
+
+export function leadAckText(name: string, meetingsUrl: string, leadNeed = "", from = "") {
   const booking = meetingsUrl
-    ? `\n\nIf you would like to book a time now, use this link:\n${meetingsUrl}`
+    ? `\n\nIf you'd rather talk sooner, you can book a call at a time that suits you:\n${meetingsUrl}`
     : ""
-  return `${greeting(name)}
+  const sender = senderFirstName(from)
+  const signoff = sender ? `Talk soon,\n${sender}\nOLIANT` : "Talk soon,\nOLIANT"
+  return `${hi(name)}
 
-Thank you for contacting Oliant. We have your message, and someone from the team will reply.${booking}
+Thanks for contacting OLIANT. We've received your message${aboutNeed(leadNeed)} and someone from our team will get back to you shortly.${booking}
 
-Oliant`
+${signoff}`
 }
 
 export function meetingsUrlForAck(value: string | undefined) {
@@ -98,6 +135,5 @@ export function filteredCopyText(input: {
   ].join("\n")
 }
 
-export const VENDOR_SUBJECT = "Your message to Oliant"
-export const JOB_SUBJECT = "Your message to Oliant"
-export const LEAD_ACK_SUBJECT = "We received your message"
+export const VENDOR_SUBJECT = "About your message to Oliant"
+export const JOB_SUBJECT = "Thanks for your interest in working with Oliant"
