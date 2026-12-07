@@ -1,8 +1,13 @@
 import { FORM_ERROR } from "./messages.ts"
 import { allowIp, clientIp, honeypotFilled, timingOk } from "./spam.ts"
 
-export function jsonOk() {
-  return Response.json({ ok: true as const })
+/**
+ * `tracked` is set by form triage. `true` is a lead (`t: 1`). `false` is any
+ * other stored submission (`t: 0`). Omit it for flows that are not classified.
+ */
+export function jsonOk(tracked?: boolean) {
+  if (tracked === undefined) return Response.json({ ok: true as const })
+  return Response.json({ ok: true as const, t: tracked ? (1 as const) : (0 as const) })
 }
 
 export function jsonError(status: number, fieldErrors: Record<string, string> = {}) {

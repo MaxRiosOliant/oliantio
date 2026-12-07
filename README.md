@@ -53,6 +53,14 @@ Form submits go to HubSpot's unauthenticated Forms API. `HUBSPOT_REGION=na2` sen
 
 `NEXT_PUBLIC_HUBSPOT_MEETINGS_URL` is the Schedule a call link. The HubSpot tracking snippet and GA4 load on production only, and GA4 waits for analytics consent from HubSpot's cookie banner.
 
+Contact and schedule submissions are classified before HubSpot when `TRIAGE_ENABLED=true`. `false` or an empty value sends every submission on as a lead. A timeout, error, or confidence below `TRIAGE_MIN_CONFIDENCE` (default 0.8) is also a lead. Vendor pitches and job applications get a plain-text reply and are not sent to HubSpot. Spam is stored and nothing is sent. The browser gets the same success response either way. `generate_lead` fires only when the response includes `"t": 1`.
+
+Rows are stored in Neon (`DATABASE_URL`) with `@neondatabase/serverless`. The build does not migrate. After a database is created, run `npm run db:migrate` with that database's `DATABASE_URL`. Production and Preview must use different databases (a Neon branch, or a second database, for Preview and Development) so a test submission never lands next to a real one. In Vercel, scope the production connection string to Production only, and scope the other connection string to Preview and Development. Set the same split for any local `.env.local`: it should point at the non-production database.
+
+`npm run db:delete-contact -- person@example.com` deletes that address from the database in `DATABASE_URL`. A daily cron (`/api/cron/form-retention`) deletes spam older than `TRIAGE_RETENTION_SPAM_DAYS` (default 90) and every other row older than `TRIAGE_RETENTION_DAYS` (default 730). The route requires `Authorization: Bearer $CRON_SECRET`.
+
+`npm run triage:eval` runs `tests/triage.fixtures.json` against the live model and prints expected against actual. It is manual. It is not part of `npm test` or CI.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

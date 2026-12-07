@@ -14,9 +14,13 @@
     "lint": "eslint",
     "visual:check": "node scripts/visual-check.mjs",
     "brand:images": "node scripts/generate-brand-images.mjs",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/forms/forms.test.ts lib/hubspot.test.ts lib/analytics-consent.test.ts lib/nav-redirects.test.ts"
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/forms/forms.test.ts lib/forms/triage.test.ts lib/hubspot.test.ts lib/analytics-consent.test.ts lib/nav-redirects.test.ts",
+    "db:migrate": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/db-migrate.mts",
+    "db:delete-contact": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/db-delete-contact.mts",
+    "triage:eval": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/triage-eval.mts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
     "@vercel/speed-insights": "2.1.0",
     "next": "16.4.6",
     "react": "19.3.0",
