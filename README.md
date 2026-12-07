@@ -59,12 +59,6 @@ Rows are stored in Neon (`DATABASE_URL`) with `@neondatabase/serverless`. The bu
 
 `npm run db:delete-contact -- person@example.com` deletes that address from the database in `DATABASE_URL`. A daily cron (`/api/cron/form-retention`) deletes spam older than `TRIAGE_RETENTION_SPAM_DAYS` (default 90) and every other row older than `TRIAGE_RETENTION_DAYS` (default 730). The route requires `Authorization: Bearer $CRON_SECRET`.
 
-`GET /api/admin/submissions` uses the same secret. It reports the database host, category counts for the last 30 days, and the last 10 submissions (time, form, category, confidence, routing flags, email domain, and error). It does not return names, email addresses, or messages. The response is `Cache-Control: no-store` and `X-Robots-Tag: noindex`. Preview and production each read their own `DATABASE_URL`.
-
-```bash
-curl -sS -H "Authorization: Bearer $CRON_SECRET" https://www.oliant.io/api/admin/submissions
-```
-
 `npm run triage:eval` runs `tests/triage.fixtures.json` against the live model and prints expected against actual. It is manual. It is not part of `npm test` or CI.
 
 ## Learn More
