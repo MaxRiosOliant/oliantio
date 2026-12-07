@@ -8,8 +8,11 @@ import {
   AUTOREPLY_PER_HOUR,
   RETENTION_DAYS,
   RETENTION_SPAM_DAYS,
+  adminSubmissionsResponse,
   cronAuthorized,
+  databaseHost,
   insertSubmission,
+  publicSubmission,
   retentionCutoff,
   retentionWindows,
 } from "../db/submissions.ts"
@@ -655,5 +658,50 @@ describe("triage records", () => {
     assert.match(policy, /AI service/)
     assert.match(policy, /24 months/)
     assert.match(policy, /90 days/)
+  })
+
+  it("lists submissions without names, addresses, or messages", async () => {
+    const host = databaseHost("postgresql://user:secret@ep-example.neon.tech:5432/neondb?sslmode=require")
+    assert.equal(host, "ep-example.neon.tech:5432")
+    assert.equal(host.includes("secret"), false)
+    assert.equal(host.includes("user"), false)
+    const item = publicSubmission({
+      created_at: "2026-12-07T18:00:00.000Z",
+      form: "contact",
+      category: "lead",
+      confidence: "0.9",
+      routed_to: "hubspot",
+      hubspot_ok: true,
+      autoreply_sent: false,
+      ack_sent: true,
+      email_domain: "example.com",
+      error: null,
+      name: "Jane Doe",
+      email: "jane@example.com",
+      message: "Please call me about the invoice workflow",
+    })
+    assert.equal(item.confidence, 0.9)
+    assert.equal(JSON.stringify(item).includes("Jane"), false)
+    assert.equal(JSON.stringify(item).includes("jane@"), false)
+    assert.equal(JSON.stringify(item).includes("invoice"), false)
+    const env = testEnv({ CRON_SECRET: "secret", DATABASE_URL: "" })
+    const denied = await adminSubmissionsResponse(new Request("http://local/api/admin/submissions"), env)
+    assert.equal(denied.status, 401)
+    assert.equal(denied.headers.get("cache-control"), "no-store")
+    assert.equal(denied.headers.get("x-robots-tag"), "noindex")
+    const wrong = await adminSubmissionsResponse(
+      new Request("http://local/api/admin/submissions", { headers: { authorization: "Bearer wrong" } }),
+      env,
+    )
+    assert.equal(wrong.status, 401)
+    const missing = await adminSubmissionsResponse(
+      new Request("http://local/api/admin/submissions", { headers: { authorization: "Bearer secret" } }),
+      env,
+    )
+    assert.equal(missing.status, 500)
+    assert.equal(missing.headers.get("cache-control"), "no-store")
+    const body = await missing.text()
+    assert.equal(body.includes("postgres"), false)
+    assert.equal(body.includes("secret"), false)
   })
 })

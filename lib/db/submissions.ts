@@ -1,7 +1,7 @@
 import { neon } from "@neondatabase/serverless"
 
 import { emailDomain, safeError } from "../forms/redact.ts"
-import type { TriageCategory } from "../triage.ts"
+import { TRIAGE_CATEGORIES, type TriageCategory } from "../triage.ts"
 
 export const AUTOREPLY_PER_EMAIL = 1
 export const AUTOREPLY_PER_HOUR = 30
@@ -181,6 +181,118 @@ export async function deleteExpiredSubmissions(env: NodeJS.ProcessEnv = process.
     RETURNING id
   `
   return { spamDeleted: spam.length, deleted: rest.length }
+}
+
+export function databaseHost(url: string) {
+  try {
+    const parsed = new URL(url)
+    if (!parsed.hostname) return ""
+    return parsed.host
+  } catch {
+    return ""
+  }
+}
+
+export type SubmissionListItem = {
+  created_at: string
+  form: string
+  category: string
+  confidence: number | null
+  routed_to: string | null
+  hubspot_ok: boolean | null
+  autoreply_sent: boolean
+  ack_sent: boolean
+  email_domain: string | null
+  error: string | null
+}
+
+function textOrEmpty(value: unknown) {
+  return typeof value === "string" ? value : ""
+}
+
+function textOrNull(value: unknown) {
+  return typeof value === "string" ? value : null
+}
+
+function booleanOrNull(value: unknown) {
+  if (typeof value === "boolean") return value
+  return null
+}
+
+function confidenceOf(value: unknown) {
+  if (value === null || value === undefined || value === "") return null
+  const number = typeof value === "number" ? value : Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+function createdAtOf(value: unknown) {
+  if (value instanceof Date) return value.toISOString()
+  return typeof value === "string" ? value : ""
+}
+
+/** Fields safe to return from the admin list. Names, addresses, and messages stay out. */
+export function publicSubmission(row: Record<string, unknown>): SubmissionListItem {
+  return {
+    created_at: createdAtOf(row.created_at),
+    form: textOrEmpty(row.form),
+    category: textOrEmpty(row.category),
+    confidence: confidenceOf(row.confidence),
+    routed_to: textOrNull(row.routed_to),
+    hubspot_ok: booleanOrNull(row.hubspot_ok),
+    autoreply_sent: row.autoreply_sent === true,
+    ack_sent: row.ack_sent === true,
+    email_domain: textOrNull(row.email_domain),
+    error: textOrNull(row.error),
+  }
+}
+
+export async function submissionReport(url = databaseUrl()) {
+  const host = databaseHost(url)
+  if (!url || !host) throw new Error("DATABASE_URL is missing")
+  const sql = neon(url)
+  const counts = await sql`
+    SELECT category, count(*)::int AS n
+    FROM form_submissions
+    WHERE created_at > now() - interval '30 days'
+    GROUP BY category
+  `
+  const recent = await sql`
+    SELECT created_at, form, category, confidence, routed_to, hubspot_ok,
+           autoreply_sent, ack_sent, email_domain, error
+    FROM form_submissions
+    ORDER BY created_at DESC
+    LIMIT 10
+  `
+  const countsByCategory: Record<string, number> = {}
+  for (const category of TRIAGE_CATEGORIES) countsByCategory[category] = 0
+  for (const row of counts) {
+    const category = textOrEmpty(row.category)
+    if (!category) continue
+    countsByCategory[category] = countOf([row])
+  }
+  return {
+    database_host: host,
+    counts_by_category_last_30_days: countsByCategory,
+    last_10: recent.map((row) => publicSubmission(row)),
+  }
+}
+
+export const ADMIN_SUBMISSION_HEADERS = {
+  "cache-control": "no-store",
+  "x-robots-tag": "noindex",
+}
+
+export async function adminSubmissionsResponse(request: Request, env: NodeJS.ProcessEnv = process.env) {
+  if (!cronAuthorized(request, env)) {
+    return Response.json({ ok: false }, { status: 401, headers: ADMIN_SUBMISSION_HEADERS })
+  }
+  try {
+    const report = await submissionReport(databaseUrl(env.DATABASE_URL))
+    return Response.json(report, { headers: ADMIN_SUBMISSION_HEADERS })
+  } catch (error) {
+    console.error(`form submissions report failed ${safeError(error)}`)
+    return Response.json({ ok: false }, { status: 500, headers: ADMIN_SUBMISSION_HEADERS })
+  }
 }
 
 export async function deleteSubmissionsByEmail(email: string, url = databaseUrl()) {
