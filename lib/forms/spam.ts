@@ -1,3 +1,6 @@
+/** Meaningless on purpose so browser autofill does not treat it as a website or address field. */
+export const HONEYPOT_FIELD = "hp_x7"
+
 /** Ignore submits faster than this. The value is set when the form mounts. */
 export const MIN_SUBMIT_MS = 3_000
 /** Drop stale timestamps so a saved page cannot be replayed days later. */
@@ -39,7 +42,7 @@ export function allowIp(ip: string, now = Date.now()) {
 
 export function honeypotFilled(body: unknown) {
   if (!body || typeof body !== "object") return false
-  const value = (body as { hp_field?: unknown }).hp_field
+  const value = (body as Record<string, unknown>)[HONEYPOT_FIELD]
   if (value == null) return false
   if (typeof value === "string") return value.trim() !== ""
   return true

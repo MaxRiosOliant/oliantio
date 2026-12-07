@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { trackEvent } from "@/lib/analytics"
 import { FORM_ERROR, FORM_SUCCESS } from "@/lib/forms/messages"
+import { HONEYPOT_FIELD } from "@/lib/forms/spam"
 import { captureBrowserUtm, readBrowserUtm } from "@/lib/forms/utm"
 
 type Status = "idle" | "sending" | "success" | "error"
@@ -67,10 +68,14 @@ export function useFormSubmit(formName: string) {
 export function Honeypot() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0">
-      <label>
-        Company website
-        <input type="text" name="hp_field" tabIndex={-1} autoComplete="off" defaultValue="" />
-      </label>
+      <input
+        type="text"
+        name={HONEYPOT_FIELD}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        defaultValue=""
+      />
     </div>
   )
 }

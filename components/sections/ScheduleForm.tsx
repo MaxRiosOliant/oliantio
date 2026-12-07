@@ -9,6 +9,7 @@ import { focusRingLight } from "@/components/ui/focus"
 import { fieldClassName } from "@/components/ui/field"
 import { publicMeetingsUrl } from "@/lib/forms/meetings"
 import { formNames } from "@/lib/forms/messages"
+import { HONEYPOT_FIELD } from "@/lib/forms/spam"
 
 type ScheduleFormProps = {
   nameLabel: string
@@ -55,7 +56,7 @@ export function ScheduleForm({
       email: String(data.get("email") ?? ""),
       message: String(data.get("message") ?? ""),
       topic: String(data.get("topic") ?? ""),
-      hp_field: String(data.get("hp_field") ?? ""),
+      [HONEYPOT_FIELD]: String(data.get(HONEYPOT_FIELD) ?? ""),
     })
   }
 
@@ -73,7 +74,6 @@ export function ScheduleForm({
               </div>
             ) : null}
             <form className="relative flex flex-col gap-8" onSubmit={onSubmit} noValidate>
-            <Honeypot />
             <label className="block">
               <span className="font-medium">{nameLabel}</span>
               <input
@@ -144,6 +144,7 @@ export function ScheduleForm({
               </button>
               <FormBanner kind={banner} className="mt-4 text-base" />
             </div>
+            <Honeypot />
           </form>
           </div>
           <div className="relative aspect-[592/563] w-full overflow-hidden rounded-2xl">

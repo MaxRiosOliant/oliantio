@@ -2,7 +2,7 @@ import { BUSINESS_UNIT } from "../../config/hubspot.ts"
 import { formContext, formGuid, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
 
 import { hiddenEmailFields } from "./attribution.ts"
-import { deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
+import { deliverBlockedLead, deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
 import { formBody, formSubject, type FormEmail } from "./email.ts"
 import { admit, jsonError } from "./http.ts"
 import { formNames } from "./messages.ts"
@@ -59,6 +59,9 @@ export function handleSchedule(
 async function submitSchedule(request: Request, now: number, delivery: FormDelivery) {
   const admission = await admit(request, now)
   if (admission.type === "done") return admission.response
+  if (admission.type === "honeypot") {
+    return deliverBlockedLead(admission.body, scheduleSchema, buildScheduleEmail, now, delivery)
+  }
 
   const parsed = scheduleSchema.safeParse(admission.body)
   if (!parsed.success) return jsonError(400, fieldErrorsFrom(parsed.error))
