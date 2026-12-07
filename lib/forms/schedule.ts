@@ -2,7 +2,8 @@ import { BUSINESS_UNIT } from "../../config/hubspot.ts"
 import { formContext, formGuid, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
 
 import { hiddenEmailFields } from "./attribution.ts"
-import { deliverBlockedLead, deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
+import { deliverBlockedLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
+import { routeSubmission } from "./triage-route.ts"
 import { formBody, formSubject, type FormEmail } from "./email.ts"
 import { admit, jsonError } from "./http.ts"
 import { formNames } from "./messages.ts"
@@ -67,11 +68,22 @@ async function submitSchedule(request: Request, now: number, delivery: FormDeliv
   if (!parsed.success) return jsonError(400, fieldErrorsFrom(parsed.error))
 
   const data = parsed.data
-  return deliverLead(
-    scheduleSubmission(data, request.headers.get("cookie")),
-    buildScheduleEmail(data, new Date(now)),
+  return routeSubmission({
+    form: "schedule",
+    name: data.name,
+    email: data.email,
+    company: "",
+    leadNeed: "",
+    message: scheduleMessage(data),
+    pageUrl: data.pageUrl,
+    utmSource: data.utm_source,
+    utmMedium: data.utm_medium,
+    utmCampaign: data.utm_campaign,
+    consent: null,
+    submission: scheduleSubmission(data, request.headers.get("cookie")),
+    emailMessage: buildScheduleEmail(data, new Date(now)),
     delivery,
-  )
+  })
 }
 
 export function POST(request: Request) {

@@ -2,7 +2,8 @@ import { BUSINESS_UNIT } from "../../config/hubspot.ts"
 import { formContext, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
 
 import { hiddenEmailFields } from "./attribution.ts"
-import { deliverBlockedLead, deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
+import { deliverBlockedLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
+import { routeSubmission } from "./triage-route.ts"
 import { formBody, formSubject, type FormEmail } from "./email.ts"
 import { admit, jsonError } from "./http.ts"
 import { leadNeedLabel } from "./lead-need.ts"
@@ -73,10 +74,23 @@ async function submitContact(request: Request, now: number, delivery: FormDelive
   if (!parsed.success) return jsonError(400, fieldErrorsFrom(parsed.error))
 
   const data = parsed.data
-  return deliverLead(
-    contactSubmission(data, request.headers.get("cookie")),
-    buildContactEmail(data, new Date(now)),
-    delivery,
+  return routeSubmission(
+    {
+      form: "contact",
+      name: data.name,
+      email: data.email,
+      company: data.company,
+      leadNeed: data.leadNeed,
+      message: data.message,
+      pageUrl: data.pageUrl,
+      utmSource: data.utm_source,
+      utmMedium: data.utm_medium,
+      utmCampaign: data.utm_campaign,
+      consent: true,
+      submission: contactSubmission(data, request.headers.get("cookie")),
+      emailMessage: buildContactEmail(data, new Date(now)),
+      delivery,
+    },
   )
 }
 

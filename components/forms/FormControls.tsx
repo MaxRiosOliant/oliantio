@@ -41,6 +41,7 @@ export function useFormSubmit(formName: string) {
       })
       const data = (await response.json().catch(() => null)) as {
         fieldErrors?: Record<string, string>
+        t?: number
       } | null
       if (!response.ok) {
         setFieldErrors(data?.fieldErrors ?? {})
@@ -52,7 +53,7 @@ export function useFormSubmit(formName: string) {
       for (const [key, value] of Object.entries(analytics ?? {})) {
         if (value) params[key] = value
       }
-      trackEvent("generate_lead", params)
+      if (data?.t !== 0) trackEvent("generate_lead", params)
     } catch {
       setFieldErrors({})
       setStatus("error")

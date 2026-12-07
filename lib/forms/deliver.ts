@@ -26,11 +26,26 @@ export function resolveDelivery(delivery?: FormDelivery | SendEmail): FormDelive
   return delivery ?? {}
 }
 
+export type LeadDelivery = {
+  response: Response
+  hubspotOk: boolean
+  emailed: boolean
+}
+
 export async function deliverLead(
   submission: HubSpotSubmission,
   email: FormEmail,
   delivery: FormDelivery = {},
 ) {
+  const outcome = await deliverLeadOutcome(submission, email, delivery)
+  return outcome.response
+}
+
+export async function deliverLeadOutcome(
+  submission: HubSpotSubmission,
+  email: FormEmail,
+  delivery: FormDelivery = {},
+): Promise<LeadDelivery> {
   const submit = delivery.submitHubSpot ?? submitHubSpotForm
   const send = delivery.sendEmail ?? sendFormEmail
 
@@ -52,15 +67,15 @@ export async function deliverLead(
     } catch (error) {
       const message = error instanceof Error ? error.message : "Form email failed"
       console.error(`form error ${message}`)
-      return jsonError(500)
+      return { response: jsonError(500), hubspotOk: false, emailed: false }
     }
-    return jsonOk()
+    return { response: jsonOk(), hubspotOk: false, emailed: true }
   }
 
   console.info(
     `hubspot submit ok status=${result.status} form=…${result.formId.slice(-6)} host=${result.host}`,
   )
-  return jsonOk()
+  return { response: jsonOk(), hubspotOk: true, emailed: false }
 }
 
 const RAW_VALUE_MAX = 8_000
@@ -122,5 +137,5 @@ export async function deliverBlockedLead<T>(
     console.error(`form error ${message}`)
     return jsonError(500)
   }
-  return jsonOk()
+  return jsonOk(false)
 }

@@ -47,8 +47,36 @@ function ready(extra: Record<string, unknown> = {}) {
   }
 }
 
+const isolatedEnv = [
+  "DATABASE_URL",
+  "OPENAI_API_KEY",
+  "OPENAI_MODEL",
+  "TRIAGE_ENABLED",
+  "TRIAGE_MIN_CONFIDENCE",
+  "TRIAGE_REPLY_FROM",
+  "TRIAGE_FILTERED_COPY_TO",
+  "FORM_TO_EMAIL",
+  "LEAD_REPLY_FROM",
+  "LEAD_REPLY_TO",
+  "HUBSPOT_BCC_ADDRESS",
+] as const
+
+const ambientEnv = new Map<string, string | undefined>()
+
 beforeEach(() => {
   resetRateLimit()
+  for (const name of isolatedEnv) {
+    ambientEnv.set(name, process.env[name])
+    delete process.env[name]
+  }
+})
+
+afterEach(() => {
+  for (const [name, value] of ambientEnv) {
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
+  }
+  ambientEnv.clear()
 })
 
 describe("schedule a call", () => {
@@ -492,9 +520,10 @@ describe("contact us", { concurrency: 1 }, () => {
       assert.deepEqual(urls, [
         `https://api-na2.hsforms.com/submissions/v3/integration/submit/246357902/${posted}`,
       ])
-      assert.deepEqual(info, [
-        "hubspot submit ok status=200 form=…26827e host=https://api-na2.hsforms.com",
-      ])
+      assert.deepEqual(
+        info.filter((line) => line.startsWith("hubspot ")),
+        ["hubspot submit ok status=200 form=…26827e host=https://api-na2.hsforms.com"],
+      )
       assert.equal(info.some((line) => line.includes("jane@example.com") || line.includes("Jane Doe")), false)
     } finally {
       console.info = write
@@ -521,10 +550,11 @@ describe("contact us", { concurrency: 1 }, () => {
       })
       assert.equal(response.status, 200)
       assert.equal(emails.length, 1)
-      assert.equal(logged.length, 1)
-      assert.match(logged[0] ?? "", /hubspot submit failed status=200 /)
-      assert.match(logged[0] ?? "", /body=<html>blocked<\/html>/)
-      assert.doesNotMatch(logged[0] ?? "", /jane@example.com/)
+      const hubspotLog = logged.find((line) => line.includes("hubspot submit failed"))
+      assert.ok(hubspotLog)
+      assert.match(hubspotLog, /status=200 /)
+      assert.match(hubspotLog, /body=<html>blocked<\/html>/)
+      assert.equal(logged.some((line) => line.includes("jane@example.com")), false)
     } finally {
       console.error = write
     }

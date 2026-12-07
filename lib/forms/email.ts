@@ -6,6 +6,15 @@ export type FormEmail = {
   text: string
 }
 
+export type OutboundEmail = {
+  from: string
+  to: string
+  replyTo?: string
+  bcc?: string
+  subject: string
+  text: string
+}
+
 export type LabeledField = {
   label: string
   value: string
@@ -58,6 +67,29 @@ export async function sendFormEmail(message: FormEmail) {
     replyTo: message.replyTo,
     subject: message.subject,
     text: message.text,
+  })
+  if (error) {
+    const statusCode =
+      typeof error.statusCode === "number" && error.statusCode > 0 ? ` ${error.statusCode}` : ""
+    throw new Error(`Resend${statusCode}: ${error.message}`)
+  }
+  if (!data?.id) {
+    throw new Error("Resend did not return an email id")
+  }
+  console.log(`form sent ${data.id} ${message.subject}`)
+}
+
+/** Plain-text mail that is not the HubSpot failure fallback. */
+export async function sendOutboundEmail(message: OutboundEmail) {
+  const apiKey = requiredEnv("RESEND_API_KEY")
+  const resend = new Resend(apiKey)
+  const { data, error } = await resend.emails.send({
+    from: message.from,
+    to: message.to,
+    subject: message.subject,
+    text: message.text,
+    ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+    ...(message.bcc ? { bcc: message.bcc } : {}),
   })
   if (error) {
     const statusCode =
