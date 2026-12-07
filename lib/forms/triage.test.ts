@@ -290,6 +290,7 @@ describe("routeSubmission", () => {
         assert.equal(patch.autoreplySent, true)
         assert.equal(patch.hubspotOk, false)
         assert.equal(patch.routedTo, "autoreply")
+        assert.equal(patch.error, null)
       },
       limits: async () => "allow",
       sendOutbound: async (message) => {
@@ -340,6 +341,7 @@ describe("routeSubmission", () => {
       save: async () => ({ ok: true, id: "saved-2" }),
       mark: async (_id, patch) => {
         assert.equal(patch.autoreplySent, false)
+        assert.equal(patch.error, null)
       },
       limits: async () => "skip",
       sendOutbound: async () => {
@@ -369,7 +371,7 @@ describe("routeSubmission", () => {
 
   it("sends the lead acknowledgement with a meetings link and still succeeds if that mail fails", async () => {
     const sent: { from: string; replyTo?: string; bcc?: string; subject?: string; text: string }[] = []
-    const patches: { ackSent: boolean; hubspotOk: boolean; routedTo: string }[] = []
+    const patches: { ackSent: boolean; hubspotOk: boolean; routedTo: string; error: string | null }[] = []
     const env = testEnv({
       LEAD_REPLY_FROM: "Max Rios, Oliant <max@oliant.io>",
       LEAD_REPLY_TO: "hellochicago@oliant.io",
@@ -398,8 +400,10 @@ describe("routeSubmission", () => {
     assert.match(sent[0]?.text ?? "", /Talk soon,\nMax/)
     assert.equal(sent[0]?.subject, "Thanks, Jane, we've received your message")
     assert.equal(patches[0]?.ackSent, true)
+    assert.equal(patches[0]?.error, null)
     assert.equal(patches[0]?.hubspotOk, true)
 
+    let attempts = 0
     const failed = await routeSubmission(routeInput(), {
       env,
       classify: async () => ({ category: "lead", confidence: 0.99, reason: "wants a project", model: "m" }),
@@ -408,13 +412,110 @@ describe("routeSubmission", () => {
         patches.push(patch)
       },
       sendOutbound: async () => {
+        attempts += 1
         throw new Error("Resend down")
       },
       deliver: async () => ({ response: Response.json({ ok: true }), hubspotOk: false, emailed: true }),
     })
     assert.equal(failed.status, 200)
+    assert.equal(attempts, 2)
     assert.equal(patches[1]?.ackSent, false)
+    assert.equal(patches[1]?.error, "Error: Resend down")
     assert.equal(patches[1]?.routedTo, "resend")
+  })
+
+  it("records a failed triage email once, retries once, and alerts one internal address", async () => {
+    const sent: { to: string; text: string }[] = []
+    const patches: { autoreplySent: boolean; ackSent: boolean; error: string | null }[] = []
+    const env = testEnv({
+      TRIAGE_REPLY_FROM: "Oliant <noreply@oliant.io>",
+      TRIAGE_FILTERED_COPY_TO: "ops@oliant.io",
+      FORM_TO_EMAIL: "hellochicago@oliant.io",
+      FORM_FROM_EMAIL: "Oliant <no-reply@oliant.io>",
+    })
+    for (const category of ["vendor_pitch", "job_seeker"] as const) {
+      let tries = 0
+      await routeSubmission(routeInput({ email: "sam@rankladder.example" }), {
+        env,
+        classify: async () => ({ category, confidence: 0.9, reason: "pitch", model: "m" }),
+        save: async () => ({ ok: true, id: `saved-${category}` }),
+        mark: async (_id, patch) => {
+          patches.push(patch)
+        },
+        limits: async () => "allow",
+        sendOutbound: async (message) => {
+          if (message.to === "ops@oliant.io") {
+            sent.push(message)
+            return
+          }
+          tries += 1
+          throw new Error("mailbox refused")
+        },
+      })
+      assert.equal(tries, 2, category)
+    }
+    assert.equal(patches[0]?.autoreplySent, false)
+    assert.equal(patches[0]?.ackSent, false)
+    assert.equal(patches[0]?.error, "Error: mailbox refused")
+    assert.equal(patches[1]?.error, "Error: mailbox refused")
+    assert.equal(sent.length, 2)
+    assert.equal(
+      sent[0]?.text,
+      "Auto-reply failed for vendor_pitch from rankladder.example: Error: mailbox refused",
+    )
+    assert.equal(
+      sent[1]?.text,
+      "Auto-reply failed for job_seeker from rankladder.example: Error: mailbox refused",
+    )
+    assert.equal(sent.every((message) => !message.text.includes("sam@")), true)
+
+    let alerts = 0
+    let visitor = 0
+    await routeSubmission(routeInput(), {
+      env: testEnv({
+        LEAD_REPLY_FROM: "Max Rios, Oliant <max@oliant.io>",
+        LEAD_REPLY_TO: "hellochicago@oliant.io",
+        FORM_TO_EMAIL: "hellochicago@oliant.io",
+      }),
+      classify: async () => ({ category: "lead", confidence: 0.9, reason: "project", model: "m" }),
+      save: async () => ({ ok: true, id: "saved-lead" }),
+      mark: async (_id, patch) => {
+        assert.equal(patch.ackSent, false)
+        assert.match(patch.error ?? "", /Resend down/)
+      },
+      sendOutbound: async (message) => {
+        if (message.to === "hellochicago@oliant.io") {
+          alerts += 1
+          if (alerts === 1) throw new Error("alert down")
+          return
+        }
+        visitor += 1
+        throw new Error("Resend down")
+      },
+      deliver: async () => ({ response: Response.json({ ok: true }), hubspotOk: true, emailed: false }),
+    })
+    assert.equal(visitor, 2)
+    assert.equal(alerts, 2)
+
+    let recovered = 0
+    await routeSubmission(routeInput(), {
+      env: testEnv({
+        TRIAGE_REPLY_FROM: "Oliant <noreply@oliant.io>",
+        FORM_TO_EMAIL: "hellochicago@oliant.io",
+      }),
+      classify: async () => ({ category: "vendor_pitch", confidence: 0.9, reason: "pitch", model: "m" }),
+      save: async () => ({ ok: true, id: "saved-retry" }),
+      mark: async (_id, patch) => {
+        assert.equal(patch.autoreplySent, true)
+        assert.equal(patch.error, null)
+      },
+      limits: async () => "allow",
+      sendOutbound: async () => {
+        recovered += 1
+        if (recovered === 1) throw new Error("temporary")
+      },
+    })
+    assert.equal(recovered, 2)
   })
 
   it("skips the acknowledgement when a schedule submission already booked a meeting", async () => {

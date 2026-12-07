@@ -47,7 +47,7 @@ async function main() {
   )
 
   const directory = path.join(root, "db", "migrations")
-  const files = ["001_form_submissions.sql"]
+  const files = ["001_form_submissions.sql", "002_form_submissions_error.sql"]
   for (const file of files) {
     const version = file.replace(/\.sql$/, "")
     const applied = await sql`SELECT version FROM schema_migrations WHERE version = ${version}`

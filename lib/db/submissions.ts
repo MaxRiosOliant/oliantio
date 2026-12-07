@@ -31,6 +31,7 @@ export type SubmissionPatch = {
   hubspotOk: boolean
   autoreplySent: boolean
   ackSent: boolean
+  error: string | null
 }
 
 export type SaveResult = { ok: true; id: string } | { ok: false }
@@ -124,7 +125,8 @@ export async function updateSubmission(id: string, patch: SubmissionPatch, url =
       SET routed_to = ${patch.routedTo},
           hubspot_ok = ${patch.hubspotOk},
           autoreply_sent = ${patch.autoreplySent},
-          ack_sent = ${patch.ackSent}
+          ack_sent = ${patch.ackSent},
+          error = ${patch.error}
       WHERE id = ${id}::uuid
     `
   } catch (error) {
