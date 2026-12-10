@@ -46,7 +46,7 @@ Most AI pilots stall between the demo and daily use. Outputs need checking, exce
 - **AI Engineering** — Agents, automations and integrations that connect the systems you already use.
 - **Human Operations** — Trained reviewers who handle exceptions, approvals and oversight inside the workflow.
 - **AI Quality** — Evaluations, test sets and monitoring that show whether the workflow is getting it right.
-- **Growth Systems** — We assess your whole funnel, then rebuild the website, lead capture, newsletter and follow-up as one plan.
+- **Growth Systems** — We assess your whole funnel, including how AI assistants find and recommend you, then rebuild the website, lead capture, newsletter and follow-up as one plan.
 
 **How we work (H2: Four steps, one workflow at a time)**
 1. **Map** — We walk through one workflow with your team and find where time and errors go.
@@ -117,15 +117,18 @@ Most AI pilots stall between the demo and daily use. Outputs need checking, exce
 ## Growth Systems — existing digital marketing & SEO URL
 
 - **Meta title:** Growth Systems: Rebuild Your Funnel End to End | OLIANT
-- **Meta description:** We assess your whole funnel, then rebuild the website, lead capture, newsletter and follow-up as one plan, supported by automation.
+- **Meta description:** We assess your whole funnel, including your visibility in AI assistants with our Oliant.AI platform, then rebuild the website, lead capture, newsletter and follow-up as one plan.
 - **H1:** Rebuild the funnel, not just the campaign.
-- **Intro:** When marketing doesn't produce customers, the cause is rarely one ad or one page. We look at the whole path from first visit to signed client and rebuild what's broken.
+- **Intro:** When marketing doesn't produce customers, the cause is rarely one ad or one page. We look at the whole path from first question to signed client, including how AI assistants describe and recommend you, and rebuild what's broken.
 - **H2: How we work**
-  1. **Assess** — We review your website, traffic, lead capture, email and follow-up, and find where people drop out.
-  2. **Plan** — One plan that goes beyond marketing: positioning, pages, capture, nurture and measurement.
+  1. **Assess** — We review your website, traffic, lead capture, email and follow-up, and measure how AI assistants answer the questions your buyers ask, with Oliant.AI.
+  2. **Plan** — One plan that goes beyond marketing: positioning, pages, capture, nurture, measurement and AI visibility.
   3. **Rebuild** — We redo what the plan calls for: the website, forms, newsletter and CRM flows.
-  4. **Automate and measure** — Follow-up and reporting run on automation, so the funnel keeps working after we hand it over.
-- **Supported by our own tools:** *(confirm: is "Oliant.AI" a public product name to show here, or describe as "Oliant's in-house automation tools"?)*
+  4. **Automate and measure** — Follow-up and reporting run on automation, and we re-measure your search and AI visibility so you can see what changed.
+- **Box: Powered by Oliant.AI**
+  - **Title:** Oliant.AI — AI visibility and discovery intelligence
+  - **Text:** More buyers now ask AI assistants which providers to consider. Oliant.AI, our own platform, tests how AI systems answer realistic buyer questions about your market, both from what they already know and when they research the web, and turns those answers into measurements, insights and evidence-backed recommendations. In Growth Systems we use it to find what to fix, and to show what changed after we fix it.
+  - **Access:** Oliant.AI is currently available by invitation. → Request access *(link: OLIANT_AI_URL, confirm)*
 - **Case:** Navegaxelmundo *(confirm permission + facts; see below)*
 
 ## How we work — /how-we-work
@@ -155,8 +158,12 @@ Most AI pilots stall between the demo and daily use. Outputs need checking, exce
 - **(confirm)** Client name or anonymous description · the problem before · what the app does for users · any result the client agrees to share.
 - **Structure:** Problem · What we built · How it runs · Result.
 
-### Payment methods automation (new) — (confirm all)
-Client type · problem · what was automated · where people stay in the loop · stack · result · naming permission.
+### Agentic contractor payments
+- **H1:** Agentic contractor payments
+- **Status:** Pilot · Mexico · AstroPay · 400 payments a month
+- **Results:** The pilot in Mexico sends 400 payments a month through AstroPay, every one approved by a person, authorised with Face ID and reconciled in Odoo.
+- **What's next:** The same agentic system is built to grow: more payments in Mexico, more Latin American countries through AstroPay, and a second gateway, Cresium in Argentina. Bills are routed to the right gateway and paid in separate batches.
+- **Homepage proof card:** Agentic contractor payments — 400 payments a month in Mexico: prepared and batched by an agent, approved by people, authorised with Face ID, and reconciled in Odoo automatically.
 
 ### Navegaxelmundo (new, Growth Systems) — (confirm all)
 Permission to name · what the assessment found · the plan · what was rebuilt (website, newsletter, capture, other) · any result they agree to share.
@@ -166,3 +173,9 @@ Permission to name · what the assessment found · the plan · what was rebuilt 
 ## QA page intro (PR 6)
 
 We test and validate AI features and automated workflows as part of building them. If you need a dedicated, managed QA team for your software or AI product, that's what Oliant.com does: distributed QA operations across the US, Europe and APAC. → Visit Oliant.com · See AI Quality
+
+---
+
+## Later pages
+
+- Oliant.AI (own page) — AI visibility audit as a standalone offer; build when Oliant.AI opens publicly.
