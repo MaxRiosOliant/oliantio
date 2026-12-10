@@ -158,11 +158,27 @@ Most AI pilots stall between the demo and daily use. Outputs need checking, exce
 - **(confirm)** Client name or anonymous description · the problem before · what the app does for users · any result the client agrees to share.
 - **Structure:** Problem · What we built · How it runs · Result.
 
-### Agentic contractor payments
-- **H1:** Agentic contractor payments
+### Agentic contractor payments — /case-studies/agentic-contractor-payments
+- **Meta title:** Agentic Payment Automation With Human Approval | OLIANT
+- **Meta description:** An agentic workflow that prepares, batches and pays contractor payments through AstroPay, with human approval and Face ID before any money moves. Now running 400 payments a month in its pilot.
+- **Eyebrow:** Case study · AI Engineering · Human Operations
+- **H1:** Contractor payments in Latin America, automated without losing control.
 - **Status:** Pilot · Mexico · AstroPay · 400 payments a month
-- **Results:** The pilot in Mexico sends 400 payments a month through AstroPay, every one approved by a person, authorised with Face ID and reconciled in Odoo.
-- **What's next:** The same agentic system is built to grow: more payments in Mexico, more Latin American countries through AstroPay, and a second gateway, Cresium in Argentina. Bills are routed to the right gateway and paid in separate batches.
+- **Client:** A company that pays contractors across Latin America for specific jobs. Client name to be announced when the platform launches formally (February 2027).
+- **H2: The problem** — Contractors are paid many small amounts for specific jobs, and each payment has to match an approved bill, go out in the right batch, and be recorded back in accounting. By hand it's slow and error-prone; fully automatic is too risky when money moves.
+- **H2: What we built**
+  1. **Prepare** — On request, the agent calculates the exact amount per person, finds the bills to pay in Odoo and marks them ready to pay, following the client's own business rules.
+  2. **Batch** — It groups the bills into batches by country and pay period, creates each batch in Odoo, and sends it to the responsible person for approval.
+  3. **Approve** — A person approves every batch. Nothing moves without that approval.
+  4. **Verify** — The transfer request goes to a secured service on AWS Lambda that checks where the request came from and that the batch exists and is approved. It then sends a short-lived, one-time link by SMS to an approver's phone with the batch details.
+  5. **Authorise** — The approver confirms the transfer is legitimate and authorises it with Face ID. A second check confirms their identity and that the request hasn't expired.
+  6. **Pay and reconcile** — The agent sends each payment through AstroPay's API, waits for confirmation, and marks every bill in Odoo as paid with its payment details.
+- **H2: Built-in control** — Checkpoints at every stage let the team retry, pause or cancel the workflow.
+- **H2: Where people stay in the loop** — Batch approval, and transfer authorisation with a one-time SMS link plus Face ID.
+- **H2: Stack** — AI agent · Odoo · AstroPay API · AWS Lambda · SMS verification · Face ID
+- **H2: Results** — The pilot in Mexico sends 400 payments a month through AstroPay, every one approved by a person, authorised with Face ID and reconciled in Odoo.
+- **H2: What's next** — The same agentic system is built to grow: more payments in Mexico, more Latin American countries through AstroPay, and a second gateway, Cresium in Argentina. Bills are routed to the right gateway and paid in separate batches.
+- **Case-studies index card title:** the H1 above.
 - **Homepage proof card:** Agentic contractor payments — 400 payments a month in Mexico: prepared and batched by an agent, approved by people, authorised with Face ID, and reconciled in Odoo automatically.
 
 ### Navegaxelmundo (new, Growth Systems) — (confirm all)
