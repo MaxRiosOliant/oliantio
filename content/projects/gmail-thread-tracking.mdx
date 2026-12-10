@@ -14,17 +14,7 @@ stack:
     description: "The client's serverless backend, receiving Google Cloud events and processing them"
   - name: "PostgreSQL"
     description: "A complete record of every tracked thread and its activity"
+href: /case-studies/gmail-thread-tracking
 ---
 
-Our client's users needed to email their contacts without leaving the
-platform, and then copy replies back into it by hand, which was slow and
-error-prone. We built a Gmail integration that lets them start
-conversations from the app's own interface, using their own Google
-Workspace accounts. Every reply, forward and new participant on those
-threads is then captured, analyzed and saved automatically, with no extra
-work.
-
-**Privacy by design.** Users connect their Gmail account once, through
-Google-verified OAuth with sensitive-scope permissions. The app never
-reads the inbox: it only follows threads the user started through the
-app, and ignores everything else.
+A client's users needed to email their contacts from the platform and then copy replies back by hand. We built a Gmail thread-tracking app on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu.

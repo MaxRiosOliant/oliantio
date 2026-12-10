@@ -114,11 +114,130 @@ const stackItemSchema = z.object({
   description: z.string().min(1),
 })
 
+const sitePathSchema = z
+  .string()
+  .regex(/^\/(?:[a-z0-9-]+\/)*[a-z0-9-]+$/, "Must be a site path")
+
+const narrativeLinkSchema = z.object({
+  title: z.string().min(1),
+  href: sitePathSchema,
+})
+
+const narrativeItemSchema = z.object({
+  title: z.string().min(1).optional(),
+  text: z.string().min(1),
+})
+
+const narrativeBoxSchema = z
+  .object({
+    title: z.string().min(1),
+    text: z.string().min(1),
+    note: z.string().min(1).optional(),
+    href: z
+      .string()
+      .regex(/^(\/|https:\/\/)/, "Must be a site path or https URL")
+      .optional(),
+    linkLabel: z.string().min(1).optional(),
+  })
+  .superRefine((box, ctx) => {
+    if (Boolean(box.href) !== Boolean(box.linkLabel)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["href"],
+        message: "href and linkLabel are set together",
+      })
+    }
+  })
+
+export const narrativeSectionSchema = z
+  .object({
+    heading: z.string().min(1),
+    intro: z.string().min(1).optional(),
+    style: z.enum(["bullets", "steps", "cards", "prose"]).default("bullets"),
+    items: z.array(narrativeItemSchema).default([]),
+    box: narrativeBoxSchema.optional(),
+  })
+  .superRefine((section, ctx) => {
+    if (!section.intro && section.items.length === 0 && !section.box) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Section needs an intro, items, or a box",
+      })
+    }
+    if (
+      (section.style === "steps" || section.style === "cards") &&
+      section.items.some((item) => !item.title)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["items"],
+        message: "Steps and cards need a title on every item",
+      })
+    }
+  })
+
+const narrativeCtaSchema = z.object({
+  title: z.string().min(1),
+  text: z.string().min(1),
+  label: z.string().min(1),
+  href: sitePathSchema,
+})
+
+const narrativePageSchema = {
+  title: z.string().min(1),
+  metaTitle: z.string().min(1),
+  metaDescription: z.string().min(1),
+  eyebrow: z.string().min(1),
+  h1: z.string().min(1),
+  intro: z.string().min(1),
+  sections: z.array(narrativeSectionSchema).min(1),
+  cta: narrativeCtaSchema,
+  related: z.array(narrativeLinkSchema).length(2),
+  order: z.number().int().nonnegative(),
+  updated: calendarDateSchema,
+}
+
 export const projectSchema = z.object({
   title: z.string().min(1),
   label: z.string().min(1),
   stack: z.array(stackItemSchema).min(1),
+  href: z
+    .string()
+    .regex(/^\/case-studies\/[a-z0-9]+(?:-[a-z0-9]+)*$/, "Must be a case study path")
+    .optional(),
 })
+
+export const solutionSchema = z.object({
+  ...narrativePageSchema,
+  slug: slugSchema,
+  path: sitePathSchema.optional(),
+})
+
+export const caseStudySchema = z.object({
+  kind: z.literal("study"),
+  slug: slugSchema,
+  summary: z.string().min(1),
+  ...narrativePageSchema,
+})
+
+export const caseStudyIndexSchema = z.object({
+  kind: z.literal("index"),
+  slug: z.literal("index"),
+  title: z.string().min(1),
+  metaTitle: z.string().min(1),
+  metaDescription: z.string().min(1),
+  eyebrow: z.string().min(1),
+  h1: z.string().min(1),
+  intro: z.string().min(1),
+  cta: narrativeCtaSchema,
+  related: z.array(narrativeLinkSchema).length(2),
+  updated: calendarDateSchema,
+})
+
+export const caseDocumentSchema = z.discriminatedUnion("kind", [
+  caseStudySchema,
+  caseStudyIndexSchema,
+])
 
 export const serviceSchema = z.object({
   title: z.string().min(1),

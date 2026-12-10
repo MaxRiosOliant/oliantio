@@ -13,10 +13,10 @@ export const redirects: {
     destination: "/contact-us",
     permanent: true,
   },
-  // Retired service. PR 4 repoints this to /how-we-work.
+  // Retired service. The way of working now lives on How we work.
   {
     source: "/services/staff-augmentation",
-    destination: "/contact-us",
+    destination: "/how-we-work",
     permanent: true,
   },
 ]

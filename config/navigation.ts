@@ -24,10 +24,8 @@ export type FooterColumn = {
   links: { label: string; href: string }[]
 }
 
-// PR 4 sets this to true once Solutions, How we work, Case studies, and
-// Delivery regions exist. Leave it false until then, including in production,
-// so the nav does not link to a page that is not there yet.
-export const showUpcomingNav = false
+// Solutions, How we work, Case studies, and Delivery regions are published.
+export const showUpcomingNav = true
 
 export const headerCta = {
   label: "Book a workflow review",
@@ -58,8 +56,6 @@ const engineeringGroups: NavGroup[] = [
       { label: "MVP", href: "/services/mvp-development" },
       { label: "Web", href: "/services/web" },
       { label: "QA & testing", href: "/services/qa" },
-      // PR 4 renames this label to Growth Systems.
-      { label: "Digital marketing & SEO", href: "/services/digital-marketing-seo" },
     ],
   },
   {

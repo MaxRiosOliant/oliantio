@@ -18,11 +18,13 @@ import type { ZodType } from "zod"
 import {
   articleSchema,
   authorSchema,
+  caseDocumentSchema,
   categorySchema,
   pageSchema,
   projectSchema,
   serviceSchema,
   slugSchema,
+  solutionSchema,
 } from "../lib/content/schemas.ts"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -73,6 +75,7 @@ type ProjectData = {
     name: string
     description: string
   }>
+  href?: string
 }
 
 type ProjectRecord = ProjectData & {
@@ -724,15 +727,49 @@ async function compileBody(body: string, format: Format) {
   return code.endsWith("\n") ? code : `${code}\n`
 }
 
-function writeJsonModule(fileName: string, exports: Array<[string, unknown, string]>) {
-  const imports = `import type { ArticleMeta, AuthorMeta, CategoryMeta, PageMeta, ProjectMeta, ServiceMeta } from "../records"\n\n`
+function writeJsonModule(
+  fileName: string,
+  exports: Array<{ name: string; value: unknown; type: string }>,
+) {
+  const imports = `import type { ArticleMeta, AuthorMeta, CaseStudyIndexMeta, CaseStudyMeta, CategoryMeta, PageMeta, ProjectMeta, ServiceMeta, SolutionMeta } from "../records"\n\n`
   const body = exports
     .map(
-      ([name, value, typeName]) =>
-        `export const ${name}: ${typeName}[] = ${JSON.stringify(value, null, 2)}\n`,
+      ({ name, value, type }) =>
+        `export const ${name}: ${type} = ${JSON.stringify(value, null, 2)}\n`,
     )
     .join("\n")
   writeFileSync(path.join(generatedDir, fileName), `${imports}${body}`)
+}
+
+function solutionPath(data: { slug: string; path?: string }) {
+  return data.path ?? `/solutions/${data.slug}`
+}
+
+function claimPath(file: string, pathValue: string, used: Map<string, string>, errors: FileError[]) {
+  const previous = used.get(pathValue)
+  if (previous) {
+    errors.push({
+      file,
+      message: `path: "${pathValue}" is already used by ${previous}`,
+    })
+    return
+  }
+  used.set(pathValue, file)
+}
+
+function requireEmptyBody(
+  docs: Array<{ file: string; body: string }>,
+  label: string,
+  errors: FileError[],
+) {
+  for (const doc of docs) {
+    if (doc.body.trim() !== "") {
+      errors.push({
+        file: doc.file,
+        message: `body: ${label} keep their copy in front matter`,
+      })
+    }
+  }
 }
 
 function writeLoaders(
@@ -776,6 +813,8 @@ async function buildContent() {
   const projectsRead = readCollection("content/projects")
   const servicesRead = readCollection("content/services")
   const pagesRead = readCollection("content/pages")
+  const solutionsRead = readCollection("content/solutions")
+  const caseStudiesRead = readCollection("content/case-studies")
   errors.push(
     ...articlesRead.errors,
     ...authorsRead.errors,
@@ -783,6 +822,8 @@ async function buildContent() {
     ...projectsRead.errors,
     ...servicesRead.errors,
     ...pagesRead.errors,
+    ...solutionsRead.errors,
+    ...caseStudiesRead.errors,
   )
 
   const articles = parseDocuments(articlesRead.docs, articleSchema, errors)
@@ -794,6 +835,10 @@ async function buildContent() {
   )
   const services = parseDocuments(servicesRead.docs, serviceSchema, errors)
   const pages = parseDocuments(pagesRead.docs, pageSchema, errors)
+  const solutions = parseDocuments(solutionsRead.docs, solutionSchema, errors)
+  const caseDocuments = parseDocuments(caseStudiesRead.docs, caseDocumentSchema, errors)
+  const caseStudies = caseDocuments.filter((doc) => doc.data.kind === "study")
+  const caseIndexes = caseDocuments.filter((doc) => doc.data.kind === "index")
 
   duplicateSlugs(articles, errors)
   duplicateSlugs(authors, errors)
@@ -900,6 +945,103 @@ async function buildContent() {
     }
   }
 
+  requireEmptyBody(solutions, "solutions", errors)
+  requireEmptyBody(caseDocuments, "case studies", errors)
+  duplicateSlugs(solutions, errors)
+  duplicateSlugs(caseStudies, errors)
+  if (caseIndexes.length !== 1) {
+    errors.push({
+      file: "content/case-studies",
+      message: "expected one index document (kind: index)",
+    })
+  }
+
+  const usedPaths = new Map<string, string>()
+  const servicesWithChildren = new Set(
+    services.flatMap((service) => (service.data.parent ? [service.data.parent] : [])),
+  )
+  for (const service of services) {
+    const groupsChildren = servicesWithChildren.has(service.data.slug)
+    const path = groupsChildren
+      ? null
+      : service.data.parent
+        ? `/services/${service.data.parent}/${service.data.slug}`
+        : `/services/${service.data.slug}`
+    if (path) {
+      claimPath(service.file, path, usedPaths, errors)
+    }
+  }
+  for (const page of pages) {
+    claimPath(page.file, `/${page.data.slug}`, usedPaths, errors)
+  }
+  for (const article of articles) {
+    claimPath(article.file, `/articles/${article.data.slug}`, usedPaths, errors)
+  }
+
+  const solutionPaths = new Set<string>()
+  for (const solution of solutions) {
+    const path = solutionPath(solution.data)
+    claimPath(solution.file, path, usedPaths, errors)
+    solutionPaths.add(path)
+  }
+  for (const study of caseStudies) {
+    claimPath(study.file, `/case-studies/${study.data.slug}`, usedPaths, errors)
+  }
+  if (caseIndexes.length === 1) {
+    const index = caseIndexes[0]
+    if (index) {
+      claimPath(index.file, "/case-studies", usedPaths, errors)
+    }
+  }
+
+  const caseStudySlugs = new Set(caseStudies.map((study) => study.data.slug))
+  for (const project of projects) {
+    const href = project.data.href
+    if (!href) {
+      continue
+    }
+    const slug = href.slice("/case-studies/".length)
+    if (!caseStudySlugs.has(slug)) {
+      errors.push({
+        file: project.file,
+        message: `href: "${href}" does not match a case study`,
+      })
+    }
+  }
+
+  function checkRelated(file: string, related: Array<{ href: string }>) {
+    related.forEach((link, index) => {
+      if (!solutionPaths.has(link.href)) {
+        errors.push({
+          file,
+          message: `related.${index}.href: "${link.href}" does not match a solution page`,
+        })
+      }
+    })
+  }
+
+  function checkCta(file: string, href: string) {
+    if (!usedPaths.has(href)) {
+      errors.push({
+        file,
+        message: `cta.href: "${href}" does not match a page`,
+      })
+    }
+  }
+
+  for (const solution of solutions) {
+    checkRelated(solution.file, solution.data.related)
+    checkCta(solution.file, solution.data.cta.href)
+  }
+  for (const study of caseStudies) {
+    checkRelated(study.file, study.data.related)
+    checkCta(study.file, study.data.cta.href)
+  }
+  for (const index of caseIndexes) {
+    checkRelated(index.file, index.data.related)
+    checkCta(index.file, index.data.cta.href)
+  }
+
   if (!report(errors)) {
     return false
   }
@@ -988,12 +1130,6 @@ async function buildContent() {
         a.slug.localeCompare(b.slug),
     )
 
-  const servicesWithChildren = new Set(
-    services.flatMap((service) =>
-      service.data.parent ? [service.data.parent] : [],
-    ),
-  )
-
   const serviceMeta = services
     .map((service) => {
       const groupsChildren = servicesWithChildren.has(service.data.slug)
@@ -1026,8 +1162,32 @@ async function buildContent() {
       stack: project.data.stack,
       slug: project.data.slug,
       body: project.data.body,
+      ...(project.data.href ? { href: project.data.href } : {}),
     }))
     .sort((a, b) => a.slug.localeCompare(b.slug))
+
+  const solutionMeta = solutions
+    .map((solution) => ({
+      ...solution.data,
+      path: solutionPath(solution.data),
+    }))
+    .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug))
+
+  const caseStudyMeta = caseStudies
+    .map((study) => ({
+      ...study.data,
+      path: `/case-studies/${study.data.slug}`,
+    }))
+    .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug))
+
+  const caseIndex = caseIndexes[0]
+  if (!caseIndex) {
+    throw new Error("Missing case study index")
+  }
+  const caseStudyIndexMeta = {
+    ...caseIndex.data,
+    path: "/case-studies",
+  }
 
   const pageMeta = pages
     .map((page) => ({
@@ -1043,12 +1203,15 @@ async function buildContent() {
     .sort((a, b) => a.slug.localeCompare(b.slug))
 
   writeJsonModule("meta.ts", [
-    ["articleMeta", articleMeta, "ArticleMeta"],
-    ["authorMeta", authorMeta, "AuthorMeta"],
-    ["categoryMeta", categoryMeta, "CategoryMeta"],
-    ["serviceMeta", serviceMeta, "ServiceMeta"],
-    ["projectMeta", projectMeta, "ProjectMeta"],
-    ["pageMeta", pageMeta, "PageMeta"],
+    { name: "articleMeta", value: articleMeta, type: "ArticleMeta[]" },
+    { name: "authorMeta", value: authorMeta, type: "AuthorMeta[]" },
+    { name: "categoryMeta", value: categoryMeta, type: "CategoryMeta[]" },
+    { name: "serviceMeta", value: serviceMeta, type: "ServiceMeta[]" },
+    { name: "projectMeta", value: projectMeta, type: "ProjectMeta[]" },
+    { name: "pageMeta", value: pageMeta, type: "PageMeta[]" },
+    { name: "solutionMeta", value: solutionMeta, type: "SolutionMeta[]" },
+    { name: "caseStudyMeta", value: caseStudyMeta, type: "CaseStudyMeta[]" },
+    { name: "caseStudyIndexMeta", value: caseStudyIndexMeta, type: "CaseStudyIndexMeta" },
   ])
 
   const slugs = (items: Array<{ slug: string }>) => items.map((item) => item.slug)
@@ -1059,7 +1222,13 @@ async function buildContent() {
     { name: "pageBodies", collection: "pages", slugs: slugs(pageMeta) },
   ])
 
-  const documentCount = sources.length + categories.length + projects.length
+  const documentCount =
+    sources.length +
+    categories.length +
+    projects.length +
+    solutions.length +
+    caseStudies.length +
+    caseIndexes.length
   console.log(
     `Content build wrote ${documentCount} document${documentCount === 1 ? "" : "s"}.`,
   )

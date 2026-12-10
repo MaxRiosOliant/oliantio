@@ -1,7 +1,9 @@
+import Link from "next/link"
 import type { ReactNode } from "react"
 
 import type { ProjectMeta } from "@/lib/content/records"
 import { eyebrowClass } from "@/components/ui/Eyebrow"
+import { linkOnLightClass } from "@/components/ui/link"
 
 type ServiceProjectsProps = {
   title: string
@@ -30,7 +32,15 @@ export function ServiceProjects({ title, projects = [] }: ServiceProjectsProps) 
                   {project.title}
                 </h3>
                 <div className="mt-6 grid items-start gap-8 min-[62rem]:grid-cols-[minmax(0,38rem)_minmax(18rem,1fr)] min-[62rem]:gap-x-16">
-                  <ProjectBody body={project.body} />
+                  <div>
+                    <ProjectBody body={project.body} />
+                    {project.href ? (
+                      <Link href={project.href} className={`mt-4 inline-block ${linkOnLightClass}`}>
+                        Read the case study
+                        <span className="sr-only">: {project.title}</span>
+                      </Link>
+                    ) : null}
+                  </div>
                   <ul className="grid list-none gap-3">
                     {project.stack.map((item) => (
                       <li key={item.name} className="text-base leading-[1.6]">
