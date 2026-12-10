@@ -8,7 +8,7 @@ stack:
     description: "Streams inbox events to the backend for asynchronous processing"
   - name: "Google Cloud IAM"
     description: "Service-account credentials securing every Google-side call"
-  - name: "OpenTofu"
+  - name: "OpenTofu (Terraform-compatible)"
     description: "Infrastructure-as-code templates for the Google Cloud environment, reproducible and version-controlled"
   - name: "AWS Lambda + API Gateway"
     description: "The client's serverless backend, receiving Google Cloud events and processing them"
@@ -17,4 +17,4 @@ stack:
 href: /case-studies/gmail-thread-tracking
 ---
 
-A client's users needed to email their contacts from the platform and then copy replies back by hand. We built a Gmail thread-tracking app on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu.
+A client's users needed to email their contacts from the platform and then copy replies back by hand. We built a Gmail thread-tracking app on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu (the open-source fork of Terraform).

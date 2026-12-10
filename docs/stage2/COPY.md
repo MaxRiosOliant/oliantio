@@ -154,7 +154,11 @@ Most AI pilots stall between the demo and daily use. Outputs need checking, exce
 ## Case studies
 
 ### Gmail thread tracking (rewrite existing)
-- **Facts we have:** Gmail thread-tracking app; Google Cloud + AWS Lambda; infrastructure as code with OpenTofu.
+- **Facts we have:** Gmail thread-tracking app; Google Cloud + AWS Lambda; infrastructure as code with OpenTofu (the open-source fork of Terraform). Later mentions on the page stay "OpenTofu".
+- **Meta description / intro:** A Gmail thread-tracking app for a client, on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu (the open-source fork of Terraform).
+- **Summary (case-studies card, and the GCP and AWS project summary):** A client's users needed to email their contacts from the platform and then copy replies back by hand. We built a Gmail thread-tracking app on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu (the open-source fork of Terraform).
+- **Stack:** OpenTofu (Terraform-compatible).
+- **How it runs (later mention):** The Google Cloud environment is described in OpenTofu, so it can be reviewed, repeated and handed over.
 - **(confirm)** Client name or anonymous description · the problem before · what the app does for users · any result the client agrees to share.
 - **Structure:** Problem · What we built · How it runs · Result.
 

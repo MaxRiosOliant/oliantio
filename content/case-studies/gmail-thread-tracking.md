@@ -3,11 +3,11 @@ kind: study
 title: Gmail thread tracking
 slug: gmail-thread-tracking
 metaTitle: "Gmail Thread Tracking | OLIANT"
-metaDescription: "A Gmail thread-tracking app for a client, on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu."
+metaDescription: "A Gmail thread-tracking app for a client, on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu (the open-source fork of Terraform)."
 eyebrow: Case study
 h1: Gmail thread tracking
-intro: "A Gmail thread-tracking app for a client, on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu."
-summary: "A client's users needed to email their contacts from the platform and then copy replies back by hand. We built a Gmail thread-tracking app on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu."
+intro: "A Gmail thread-tracking app for a client, on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu (the open-source fork of Terraform)."
+summary: "A client's users needed to email their contacts from the platform and then copy replies back by hand. We built a Gmail thread-tracking app on Google Cloud and AWS Lambda, with infrastructure as code in OpenTofu (the open-source fork of Terraform)."
 sections:
   - heading: Problem
     style: prose
