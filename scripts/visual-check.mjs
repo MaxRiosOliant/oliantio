@@ -69,6 +69,17 @@ function escapeMd(value) {
   return value.replaceAll("|", "\\|").replace(/\s+/g, " ").trim()
 }
 
+function isVercelLogin(pageUrl, title) {
+  let hostname = ""
+  try {
+    hostname = new URL(pageUrl).hostname
+  } catch {
+    hostname = ""
+  }
+  const onVercelCom = hostname === "vercel.com" || hostname.endsWith(".vercel.com")
+  return onVercelCom || title.includes("Log in to Vercel")
+}
+
 const branch = branchName()
 const date = localDate()
 const folderName = `${date}-${branch.replace(/[^\w.-]+/g, "-")}`
@@ -156,6 +167,12 @@ for (const browserName of ["chromium", "webkit"]) {
       try {
         console.log(`opening ${label} ${entry.path}`)
         const response = await page.goto(url, { waitUntil: "load", timeout: 120000 })
+        const title = await page.title()
+        if (isVercelLogin(page.url(), title)) {
+          console.error("Preview is behind Vercel login: set VERCEL_BYPASS")
+          await browser.close()
+          process.exit(1)
+        }
         const status = response?.status() ?? 0
         if (status >= 400) {
           failures.push(`${label} ${entry.path} returned ${status}`)
