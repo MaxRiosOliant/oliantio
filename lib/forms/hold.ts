@@ -42,7 +42,7 @@ export function droppedSubmission(
     email: clean(record.email, EMAIL_MAX),
     company: optional(record.company, TEXT_MAX),
     leadNeed: optional(record.leadNeed, TEXT_MAX),
-    message: clean(record.message, MESSAGE_MAX),
+    message: messageWithWebsite(clean(record.message, MESSAGE_MAX), clean(record.website, 2000)),
     page: page || null,
     utmSource: optional(record.utm_source, 200),
     utmMedium: optional(record.utm_medium, 200),
@@ -68,6 +68,15 @@ export async function holdSubmission(
     console.error(`form store failed ${safeError(error)}`)
   }
   return jsonOk(false)
+}
+
+/** Keep a company website on the stored row without sending it to the classifier. */
+export function messageWithWebsite(message: string, website: string) {
+  const site = website.trim()
+  const text = message.trim()
+  if (!site) return text
+  const line = `Company website: ${site}`
+  return text ? `${line}\n\n${text}` : line
 }
 
 function clean(value: unknown, max: number) {

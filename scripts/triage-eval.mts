@@ -2,13 +2,13 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { classifySubmission, type TriageCategory } from "../lib/triage.ts"
+import { classifySubmission, type TriageCategory, type TriageForm } from "../lib/triage.ts"
 import { loadLocalEnv } from "./load-env.mts"
 
 type Fixture = {
   id: string
   expected: TriageCategory | TriageCategory[]
-  form: "contact" | "schedule"
+  form: TriageForm
   name: string
   email: string
   company: string

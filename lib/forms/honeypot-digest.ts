@@ -74,7 +74,9 @@ export function honeypotDigestMessage(rows: readonly HoneypotDigestRow[], addres
 }
 
 function formLabel(form: string) {
-  if (form === "contact" || form === "schedule" || form === "newsletter") return formNames[form]
+  if (form === "contact" || form === "schedule" || form === "newsletter" || form === "oliant_ai_access") {
+    return formNames[form]
+  }
   return oneLine(form) || "-"
 }
 

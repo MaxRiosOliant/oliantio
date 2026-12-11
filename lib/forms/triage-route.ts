@@ -12,6 +12,9 @@ import {
   leadAckSubject,
   leadAckText,
   meetingsUrlForAck,
+  meetingsUrlForOliantAiAck,
+  OLIANT_AI_ACK_SUBJECT,
+  oliantAiAckText,
   vendorPitchText,
   VENDOR_SUBJECT,
 } from "./triage-mail.ts"
@@ -20,6 +23,7 @@ import {
   type ClassifyOptions,
   type TriageCategory,
   type TriageDecision,
+  type TriageForm,
   type TriageSubmission,
 } from "../triage.ts"
 import {
@@ -32,12 +36,14 @@ import {
 } from "../db/submissions.ts"
 
 export type RouteInput = {
-  form: "contact" | "schedule"
+  form: TriageForm
   name: string
   email: string
   company: string
   leadNeed: string
+  /** Stored text. The classifier reads `triageMessage` when that is set. */
   message: string
+  triageMessage?: string
   pageUrl: string
   utmSource: string
   utmMedium: string
@@ -158,7 +164,7 @@ export async function routeSubmission(input: RouteInput, deps: RouteDeps = {}) {
       email: input.email,
       company: input.company,
       leadNeed: input.leadNeed,
-      message: input.message,
+      message: input.triageMessage ?? input.message,
       page: pageOf(input.pageUrl),
     })
   } catch (error) {
@@ -303,15 +309,20 @@ async function sendLeadAck(
     console.error("lead ack skipped from or reply-to is missing")
     return { ok: false, error: "LEAD_REPLY_FROM or LEAD_REPLY_TO is missing" }
   }
-  const meetingsUrl = meetingsUrlForAck(env.NEXT_PUBLIC_HUBSPOT_MEETINGS_URL)
+  const earlyAccess = input.form === "oliant_ai_access"
+  const meetingsUrl = earlyAccess
+    ? meetingsUrlForOliantAiAck(env.NEXT_PUBLIC_HUBSPOT_MEETINGS_URL)
+    : meetingsUrlForAck(env.NEXT_PUBLIC_HUBSPOT_MEETINGS_URL)
   const bcc = env.HUBSPOT_BCC_ADDRESS?.trim() ?? ""
   return sendAtMostTwice(send, {
     from,
     to: input.email,
     replyTo,
     bcc: bcc || undefined,
-    subject: leadAckSubject(input.name),
-    text: leadAckText(input.name, meetingsUrl, input.leadNeed, from),
+    subject: earlyAccess ? OLIANT_AI_ACK_SUBJECT : leadAckSubject(input.name),
+    text: earlyAccess
+      ? oliantAiAckText(input.name, meetingsUrl, from)
+      : leadAckText(input.name, meetingsUrl, input.leadNeed, from),
   })
 }
 

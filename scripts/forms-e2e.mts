@@ -75,5 +75,13 @@ await submit("/api/forms/schedule-a-call", {
   topic: "Other",
 })
 await submit("/api/forms/newsletter", { email: testEmail, terms: true })
+await submit("/api/forms/oliant-ai-access", {
+  name: `E2E ${token}`,
+  email: testEmail,
+  company: "E2E",
+  website: "https://example.com",
+  message: `Access check ${token}`,
+  consent: true,
+})
 
-console.log("All three forms returned 200")
+console.log("All four forms returned 200")
