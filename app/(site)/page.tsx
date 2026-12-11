@@ -1,10 +1,15 @@
-import { Hero } from "@/components/sections/Hero"
+import {
+  HomeClose,
+  HomeDelivery,
+  HomeFamily,
+  HomeHero,
+  HomeProblem,
+  HomeProof,
+  HomeSolutions,
+  HomeSteps,
+} from "@/components/sections/HomePage"
 import { Insights } from "@/components/sections/Insights"
-import { Process } from "@/components/sections/Process"
-import { ServiceGrid } from "@/components/sections/ServiceGrid"
-import { WhyWorkWithUs } from "@/components/sections/WhyWorkWithUs"
-import { site } from "@/config/site"
-import { publishedArticles } from "@/lib/content"
+import { homepage, publishedArticles } from "@/lib/content"
 import { buildMetadata, organizationJsonLd } from "@/lib/seo"
 
 const newestArticles = [...publishedArticles]
@@ -19,9 +24,8 @@ const newestArticles = [...publishedArticles]
 
 export const metadata = buildMetadata({
   title: "Home",
-  absoluteTitle:
-    "Software Development and Team Augmentation in Europe and LATAM | OLIANT",
-  description: site.description,
+  absoluteTitle: homepage.metaTitle,
+  description: homepage.metaDescription,
   path: "/",
 })
 
@@ -34,11 +38,15 @@ export default function HomePage() {
           __html: JSON.stringify(organizationJsonLd()).replace(/</g, "\\u003c"),
         }}
       />
-      <Hero />
-      <ServiceGrid />
-      <WhyWorkWithUs />
-      <Process />
+      <HomeHero hero={homepage.hero} />
+      <HomeProblem problem={homepage.problem} />
+      <HomeSolutions solutions={homepage.solutions} />
+      <HomeSteps steps={homepage.steps} />
+      <HomeProof proof={homepage.proof} />
+      <HomeDelivery delivery={homepage.delivery} />
+      <HomeFamily family={homepage.family} />
       <Insights articles={newestArticles} />
+      <HomeClose cta={homepage.cta} />
     </>
   )
 }
