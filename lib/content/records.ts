@@ -3,10 +3,13 @@ import type * as z from "zod"
 import type {
   articleSchema,
   authorSchema,
+  caseStudyIndexSchema,
+  caseStudySchema,
   categorySchema,
   pageSchema,
   projectSchema,
   serviceSchema,
+  solutionSchema,
 } from "@/lib/content/schemas"
 
 export type AuthorMeta = z.output<typeof authorSchema>
@@ -40,4 +43,16 @@ export type PageMeta = Omit<z.output<typeof pageSchema>, "heading"> & {
   path: string
   // Body opens with <PageHero>, whose dark background sits behind the header.
   darkHero: boolean
+}
+
+export type SolutionMeta = Omit<z.output<typeof solutionSchema>, "path"> & {
+  path: string
+}
+
+export type CaseStudyMeta = z.output<typeof caseStudySchema> & {
+  path: string
+}
+
+export type CaseStudyIndexMeta = z.output<typeof caseStudyIndexSchema> & {
+  path: string
 }

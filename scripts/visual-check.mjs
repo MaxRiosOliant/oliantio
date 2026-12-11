@@ -14,6 +14,15 @@ const pages = [
   { name: "custom-development", path: "/services/custom-development" },
   { name: "google-cloud-platform", path: "/services/development/google-cloud-platform" },
   { name: "vibe-coding", path: "/articles/vibe-coding" },
+  { name: "ai-engineering", path: "/solutions/ai-engineering" },
+  { name: "human-operations", path: "/solutions/human-operations" },
+  { name: "ai-quality", path: "/solutions/ai-quality" },
+  { name: "growth-systems", path: "/services/digital-marketing-seo" },
+  { name: "how-we-work", path: "/how-we-work" },
+  { name: "delivery-regions", path: "/delivery-regions" },
+  { name: "case-studies", path: "/case-studies" },
+  { name: "gmail-thread-tracking", path: "/case-studies/gmail-thread-tracking" },
+  { name: "agentic-contractor-payments", path: "/case-studies/agentic-contractor-payments" },
 ]
 
 const viewports = [

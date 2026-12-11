@@ -10,8 +10,14 @@ const seo = readFileSync(new URL("./seo.ts", import.meta.url), "utf8")
 const proxy = readFileSync(new URL("../proxy.ts", import.meta.url), "utf8")
 
 describe("navigation source", () => {
-  it("hides pages that do not exist yet", () => {
-    assert.match(navigation, /export const showUpcomingNav = false/)
+  it("links solutions, how we work, case studies, and delivery regions", () => {
+    assert.match(navigation, /export const showUpcomingNav = true/)
+    assert.match(navigation, /href: "\/solutions\/ai-engineering"/)
+    assert.match(navigation, /href: "\/solutions\/human-operations"/)
+    assert.match(navigation, /href: "\/solutions\/ai-quality"/)
+    assert.match(navigation, /href: "\/how-we-work"/)
+    assert.match(navigation, /href: "\/case-studies"/)
+    assert.match(navigation, /href: "\/delivery-regions"/)
   })
 
   it("drops staff augmentation, Odoo, and the partner menu label", () => {
@@ -20,9 +26,10 @@ describe("navigation source", () => {
     assert.equal(navigation.includes('label: "Google Cloud Partner"'), false)
     assert.match(navigation, /Engineering capabilities/)
     assert.match(navigation, /label: "QA & testing", href: "\/services\/qa"/)
+    assert.equal(navigation.includes("Digital marketing & SEO"), false)
     assert.match(
       navigation,
-      /label: "Digital marketing & SEO", href: "\/services\/digital-marketing-seo"/,
+      /label: "Growth Systems", href: "\/services\/digital-marketing-seo"/,
     )
     assert.match(navigation, /title: "Resources"/)
     assert.equal(navigation.includes('title: "Insights"'), false)
@@ -50,7 +57,7 @@ describe("redirects", () => {
   it("sends each retired path to a page that is not itself a redirect", () => {
     const staff = redirects.find((item) => item.source === "/services/staff-augmentation")
     assert.ok(staff)
-    assert.equal(staff.destination, "/contact-us")
+    assert.equal(staff.destination, "/how-we-work")
     const sources = new Set(redirects.map((item) => item.source))
     for (const item of redirects) {
       assert.equal(item.permanent, true)

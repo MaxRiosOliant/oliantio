@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { linkOnLightClass } from "@/components/ui/link"
+import { linkOnInkClass, linkOnLightClass } from "@/components/ui/link"
 import { breadcrumbJsonLd } from "@/lib/seo"
 
 export type BreadcrumbItem = {
@@ -13,6 +13,7 @@ type BreadcrumbsProps = {
   className?: string
   // Current page path; when set, the trail is also emitted as BreadcrumbList JSON-LD.
   path?: string
+  tone?: "light" | "ink"
 }
 
 function Chevron() {
@@ -23,9 +24,15 @@ function Chevron() {
   )
 }
 
-export function Breadcrumbs({ items, className = "site-container pt-10", path }: BreadcrumbsProps) {
+export function Breadcrumbs({
+  items,
+  className = "site-container pt-10",
+  path,
+  tone = "light",
+}: BreadcrumbsProps) {
+  const onInk = tone === "ink"
   return (
-    <nav aria-label="Breadcrumb" className={className}>
+    <nav aria-label="Breadcrumb" className={`${className}${onInk ? " text-white" : ""}`}>
       {path ? (
         <script
           type="application/ld+json"
@@ -44,7 +51,7 @@ export function Breadcrumbs({ items, className = "site-container pt-10", path }:
                 <Link
                   href={item.href}
                   aria-label={home ? item.label : undefined}
-                  className={linkOnLightClass}
+                  className={onInk ? linkOnInkClass : linkOnLightClass}
                 >
                   {home ? (
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none">
@@ -62,7 +69,15 @@ export function Breadcrumbs({ items, className = "site-container pt-10", path }:
               ) : (
                 <span
                   aria-current={last ? "page" : undefined}
-                  className={last ? "font-medium text-ink" : "text-text-muted"}
+                  className={
+                    last
+                      ? onInk
+                        ? "font-medium text-white"
+                        : "font-medium text-ink"
+                      : onInk
+                        ? "text-green-200"
+                        : "text-text-muted"
+                  }
                 >
                   {item.label}
                 </span>
