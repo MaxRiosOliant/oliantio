@@ -1,4 +1,5 @@
 import { site } from "../../config/site.ts"
+import type { TriageForm } from "../triage.ts"
 
 import { oneLine, safePageUrl } from "./email.ts"
 import { publicMeetingsUrl } from "./meetings.ts"
@@ -78,12 +79,35 @@ Thanks for contacting OLIANT. We've received your message${aboutNeed(leadNeed)} 
 ${signoff}`
 }
 
-export function meetingsUrlForAck(value: string | undefined) {
+function meetingsUrlWithSource(value: string | undefined, source: string) {
   const base = publicMeetingsUrl(value)
   if (!base) return ""
   const url = new URL(base)
-  url.searchParams.set("utm_source", "lead-ack")
+  url.searchParams.set("utm_source", source)
   return url.toString()
+}
+
+export function meetingsUrlForAck(value: string | undefined) {
+  return meetingsUrlWithSource(value, "lead-ack")
+}
+
+export function meetingsUrlForOliantAiAck(value: string | undefined) {
+  return meetingsUrlWithSource(value, "oliant-ai-ack")
+}
+
+export const OLIANT_AI_ACK_SUBJECT = "You're on the Oliant.AI early-access list"
+
+export function oliantAiAckText(name: string, meetingsUrl: string, from = "") {
+  const sender = senderFirstName(from)
+  const signoff = sender ? `Talk soon,\n${sender}\nOLIANT` : "Talk soon,\nOLIANT"
+  const booking = meetingsUrl
+    ? `\n\nIn the meantime, if you'd like to talk about how AI assistants describe your business, you can book a call:\n${meetingsUrl}`
+    : ""
+  return `${hi(name)}
+
+Thanks for your interest in Oliant.AI. You're on the early-access list, and we'll email you an invitation as soon as a spot opens.${booking}
+
+${signoff}`
 }
 
 /** A schedule-a-call submission already finished in HubSpot Meetings. */
@@ -97,9 +121,9 @@ export function scheduleAlreadyBooked(pageUrl: string) {
   return booked === "1" || booked === "true"
 }
 
-export function leadAckApplies(form: "contact" | "schedule", pageUrl: string) {
-  if (form === "contact") return true
-  return !scheduleAlreadyBooked(pageUrl)
+export function leadAckApplies(form: TriageForm, pageUrl: string) {
+  if (form === "schedule") return !scheduleAlreadyBooked(pageUrl)
+  return true
 }
 
 export function filteredSubject(name: string, company: string) {

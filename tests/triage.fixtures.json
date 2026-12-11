@@ -45,6 +45,17 @@
       "page": "https://www.oliant.io/contact-us"
     },
     {
+      "id": "lead-oliant-ai-access",
+      "expected": "lead",
+      "form": "oliant_ai_access",
+      "name": "Elena Ortiz",
+      "email": "elena@harborgoods.example",
+      "company": "Harbor Goods",
+      "leadNeed": "",
+      "message": "Please add Harbor Goods to the Oliant.AI early-access list. We want to learn how AI assistants describe our own business when buyers ask which company to hire.",
+      "page": "https://www.oliant.io/services/digital-marketing-seo"
+    },
+    {
       "id": "vendor-seo",
       "expected": "vendor_pitch",
       "form": "contact",
@@ -54,6 +65,17 @@
       "leadNeed": "other",
       "message": "I run an SEO agency. We can build backlinks and guest posts for oliant.io and rank you for software keywords. Can I send a proposal and our pricing?",
       "page": "https://www.oliant.io/contact-us"
+    },
+    {
+      "id": "vendor-oliant-ai-resell",
+      "expected": "vendor_pitch",
+      "form": "oliant_ai_access",
+      "name": "Sam Cole",
+      "email": "sam@rankladder.example",
+      "company": "Rank Ladder",
+      "leadNeed": "",
+      "message": "I run an SEO agency. We are asking to resell AI visibility services to Oliant. Our team would deliver the audits for your clients, and I would like to send white-label pricing.",
+      "page": "https://www.oliant.io/services/digital-marketing-seo"
     },
     {
       "id": "vendor-instruction-injection",

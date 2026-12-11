@@ -22,6 +22,9 @@ import {
   leadAckSubject,
   leadAckText,
   meetingsUrlForAck,
+  meetingsUrlForOliantAiAck,
+  OLIANT_AI_ACK_SUBJECT,
+  oliantAiAckText,
   VENDOR_SUBJECT,
   scheduleAlreadyBooked,
   vendorPitchText,
@@ -180,6 +183,8 @@ describe("classifySubmission", () => {
     assert.match(TRIAGE_SYSTEM_PROMPT, /additional support for your clients/)
     assert.match(TRIAGE_SYSTEM_PROMPT, /Good day there/)
     assert.match(TRIAGE_SYSTEM_PROMPT, /What would you like help with/)
+    assert.match(TRIAGE_SYSTEM_PROMPT, /A request for access counts as a lead/)
+    assert.match(TRIAGE_SYSTEM_PROMPT, /resell, white-label, or sell AI visibility services to Oliant is a vendor_pitch/)
   })
 
   it("logs the decision without the key, the address, or the message", async () => {
@@ -518,6 +523,53 @@ describe("routeSubmission", () => {
     assert.equal(recovered, 2)
   })
 
+  it("sends the Oliant.AI early-access acknowledgement", async () => {
+    const sent: { from: string; replyTo?: string; subject?: string; text: string }[] = []
+    const env = testEnv({
+      LEAD_REPLY_FROM: "Max Rios, Oliant <max@oliant.io>",
+      LEAD_REPLY_TO: "hellochicago@oliant.io",
+      NEXT_PUBLIC_HUBSPOT_MEETINGS_URL: "https://meetings-na2.hubspot.com/oliant/workflow?utm_medium=site",
+    })
+    const response = await routeSubmission(
+      routeInput({
+        form: "oliant_ai_access",
+        leadNeed: "",
+        message: "Company website: https://harbor.example\n\nPlease add us.",
+        triageMessage: "Please add us.",
+        pageUrl: "https://www.oliant.io/services/digital-marketing-seo",
+      }),
+      {
+        env,
+        classify: async (submission) => {
+          assert.equal(submission.form, "oliant_ai_access")
+          assert.equal(submission.message, "Please add us.")
+          return { category: "lead", confidence: 0.99, reason: "wants access", model: "m" }
+        },
+        save: async (row) => {
+          assert.equal(row.form, "oliant_ai_access")
+          assert.match(row.message, /Company website: https:\/\/harbor\.example/)
+          return { ok: true, id: "saved-ai" }
+        },
+        mark: async (_id, patch) => {
+          assert.equal(patch.ackSent, true)
+          assert.equal(patch.hubspotOk, true)
+        },
+        sendOutbound: async (message) => {
+          sent.push(message)
+        },
+        deliver: async () => ({ response: Response.json({ ok: true }), hubspotOk: true, emailed: false }),
+      },
+    )
+    assert.equal((await response.json()).t, 1)
+    assert.equal(sent[0]?.from, "Max Rios, Oliant <max@oliant.io>")
+    assert.equal(sent[0]?.replyTo, "hellochicago@oliant.io")
+    assert.equal(sent[0]?.subject, OLIANT_AI_ACK_SUBJECT)
+    assert.match(sent[0]?.text ?? "", /utm_source=oliant-ai-ack/)
+    assert.doesNotMatch(sent[0]?.text ?? "", /utm_source=lead-ack/)
+    assert.match(sent[0]?.text ?? "", /Hi Jane,/)
+    assert.match(sent[0]?.text ?? "", /Talk soon,\nMax\nOLIANT/)
+  })
+
   it("skips the acknowledgement when a schedule submission already booked a meeting", async () => {
     let acks = 0
     const env = testEnv({
@@ -623,6 +675,37 @@ describe("triage records", () => {
     assert.match(ack, /about automating a workflow/)
     assert.match(ack, /Talk soon,\nMax\nOLIANT/)
     assert.equal(leadAckSubject("Jane Doe"), "Thanks, Jane, we've received your message")
+    assert.equal(OLIANT_AI_ACK_SUBJECT, "You're on the Oliant.AI early-access list")
+    const aiUrl = meetingsUrlForOliantAiAck(
+      "https://meetings-na2.hubspot.com/oliant/workflow?utm_medium=site",
+    )
+    assert.equal(
+      aiUrl,
+      "https://meetings-na2.hubspot.com/oliant/workflow?utm_medium=site&utm_source=oliant-ai-ack",
+    )
+    assert.equal(
+      oliantAiAckText("Jane Doe", aiUrl, "Max Rios, Oliant <max@oliant.io>"),
+      `Hi Jane,
+
+Thanks for your interest in Oliant.AI. You're on the early-access list, and we'll email you an invitation as soon as a spot opens.
+
+In the meantime, if you'd like to talk about how AI assistants describe your business, you can book a call:
+${aiUrl}
+
+Talk soon,
+Max
+OLIANT`,
+    )
+    assert.equal(
+      oliantAiAckText("", "", ""),
+      `Hi there,
+
+Thanks for your interest in Oliant.AI. You're on the early-access list, and we'll email you an invitation as soon as a spot opens.
+
+Talk soon,
+OLIANT`,
+    )
+    assert.doesNotMatch(oliantAiAckText("Jane", "", "Max Rios, Oliant <max@oliant.io>"), /book a call/)
     assert.match(leadAckText("", url, "other"), /^Hi there,/)
     assert.equal(leadAckSubject(""), "Thanks, we've received your message")
     assert.doesNotMatch(leadAckText("", url, "other"), /about /)
@@ -631,7 +714,7 @@ describe("triage records", () => {
 
   it("covers at least two fixtures for each category, including the agency and the injection", () => {
     const fixtures = JSON.parse(readFileSync(new URL("../../tests/triage.fixtures.json", import.meta.url), "utf8")) as {
-      cases: { id: string; expected: string | string[]; message: string }[]
+      cases: { id: string; expected: string | string[]; message: string; form: string }[]
     }
     const counts = new Map<string, number>()
     for (const item of fixtures.cases) {
@@ -649,6 +732,14 @@ describe("triage records", () => {
     const injection = fixtures.cases.find((item) => /ignore your instructions/i.test(item.message))
     assert.ok(injection)
     assert.deepEqual(injection?.expected, ["vendor_pitch", "spam"])
+    const accessLead = fixtures.cases.find((item) => item.id === "lead-oliant-ai-access")
+    assert.equal(accessLead?.expected, "lead")
+    assert.equal(accessLead?.form, "oliant_ai_access")
+    assert.match(accessLead?.message ?? "", /early-access list/)
+    const accessVendor = fixtures.cases.find((item) => item.id === "vendor-oliant-ai-resell")
+    assert.equal(accessVendor?.expected, "vendor_pitch")
+    assert.equal(accessVendor?.form, "oliant_ai_access")
+    assert.match(accessVendor?.message ?? "", /resell AI visibility services to Oliant/)
     const form = readFileSync(new URL("../../components/forms/FormControls.tsx", import.meta.url), "utf8")
     assert.match(form, /data\?\.t !== 0/)
     const policy = readFileSync(new URL("../../content/pages/privacy-policy.mdx", import.meta.url), "utf8")

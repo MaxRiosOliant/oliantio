@@ -77,9 +77,36 @@ export const contactSchema = z.object({
   ...attributionSchema,
 })
 
+function isHttpUrl(value: string) {
+  try {
+    const url = new URL(value)
+    return (url.protocol === "http:" || url.protocol === "https:") && url.hostname.length > 0
+  } catch {
+    return false
+  }
+}
+
+const websiteSchema = z
+  .string({ error: "Enter a valid website URL." })
+  .trim()
+  .min(1, "Enter a valid website URL.")
+  .max(2000, "Enter a valid website URL.")
+  .refine(isHttpUrl, { message: "Enter a valid website URL." })
+
+export const oliantAiAccessSchema = z.object({
+  name: requiredText,
+  email: emailSchema,
+  company: requiredText,
+  website: websiteSchema,
+  message: z.string().trim().max(500, "Must be 500 characters or fewer.").default(""),
+  consent: z.literal(true, { error: "Please confirm you want to receive Oliant.AI updates." }),
+  ...attributionSchema,
+})
+
 export type ScheduleInput = z.infer<typeof scheduleSchema>
 export type NewsletterInput = z.infer<typeof newsletterSchema>
 export type ContactInput = z.infer<typeof contactSchema>
+export type OliantAiAccessInput = z.infer<typeof oliantAiAccessSchema>
 
 export function fieldErrorsFrom(error: z.ZodError) {
   const fieldErrors: Record<string, string> = {}

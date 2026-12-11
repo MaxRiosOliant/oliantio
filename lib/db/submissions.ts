@@ -18,7 +18,7 @@ export const SUBMISSION_CATEGORIES = [
 
 export type SubmissionCategory = (typeof SUBMISSION_CATEGORIES)[number]
 
-export type SubmissionForm = "contact" | "schedule" | "newsletter"
+export type SubmissionForm = "contact" | "schedule" | "newsletter" | "oliant_ai_access"
 
 /** Spam-like rows use the short retention window. */
 export const SHORT_RETENTION_CATEGORIES = ["spam", "honeypot", "blocked"] as const

@@ -9,10 +9,16 @@ import type { FormDeps } from "./hold.ts"
 import { contactFormId, handleContact } from "./contact.ts"
 import { formSubject, safePageUrl, type FormEmail } from "./email.ts"
 import { publicMeetingsUrl } from "./meetings.ts"
-import { FORM_ERROR, formNames } from "./messages.ts"
+import { FORM_ERROR, formNames, OLIANT_AI_ACCESS_CONSENT, OLIANT_AI_ACCESS_SUCCESS } from "./messages.ts"
+import {
+  handleOliantAiAccess,
+  oliantAiFormId,
+  oliantAiSubscriptionId,
+} from "./oliant-ai-access.ts"
 import { subscriberAccepted } from "./newsletter.ts"
 import { handleSchedule } from "./schedule.ts"
 import { HONEYPOT_FIELD, RATE_LIMIT, resetRateLimit } from "./spam.ts"
+import { VENDOR_SUBJECT } from "./triage-mail.ts"
 import {
   handleNewsletter,
   NEWSLETTER_COMMUNICATION_TEXT,
@@ -844,6 +850,339 @@ describe("newsletter", () => {
   })
 })
 
+const accessFormId = "11111111-1111-4111-8111-111111111111"
+const accessEnv = {
+  NODE_ENV: "test",
+  HUBSPOT_FORM_OLIANT_AI: accessFormId,
+  HUBSPOT_OLIANT_AI_SUBSCRIPTION_ID: "  445566  ",
+} as const
+
+function accessPayload(extra: Record<string, unknown> = {}) {
+  return ready({
+    name: "Jane Doe",
+    email: "jane@example.com",
+    company: "Harbor Goods",
+    website: "https://harbor.example",
+    message: "How do AI assistants describe us?",
+    consent: true,
+    pageUrl: "https://www.oliant.io/services/digital-marketing-seo",
+    pageName: "Growth Systems: Rebuild Your Funnel End to End | OLIANT",
+    utm_source: "google",
+    utm_medium: "cpc",
+    utm_campaign: "spring",
+    ...extra,
+  })
+}
+
+describe("Oliant.AI early access", () => {
+  it("reads the form id and a positive integer subscription id", () => {
+    assert.equal(oliantAiSubscriptionId(accessEnv), 445566)
+    assert.equal(oliantAiSubscriptionId({ NODE_ENV: "test" }), null)
+    assert.equal(oliantAiSubscriptionId({ NODE_ENV: "test", HUBSPOT_OLIANT_AI_SUBSCRIPTION_ID: "0" }), null)
+    assert.equal(
+      oliantAiSubscriptionId({ NODE_ENV: "test", HUBSPOT_OLIANT_AI_SUBSCRIPTION_ID: "12abc" }),
+      null,
+    )
+    assert.equal(oliantAiFormId({ NODE_ENV: "test", HUBSPOT_FORM_OLIANT_AI: `  "${accessFormId}"  ` }), accessFormId)
+    assert.equal(oliantAiFormId({ NODE_ENV: "test" }), "")
+  })
+
+  it("requires consent, a company, and an http website", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const missingConsent = await handleOliantAiAccess(
+      post("http://local/api/forms/oliant-ai-access", accessPayload({ consent: false }), "203.0.113.60"),
+      now,
+      acceptedHubSpot(submissions),
+      accessEnv,
+    )
+    const consentBody = await missingConsent.json()
+    assert.equal(missingConsent.status, 400)
+    assert.match(consentBody.fieldErrors.consent, /Oliant\.AI updates/)
+    assert.equal(submissions.length, 0)
+
+    const missingCompany = await handleOliantAiAccess(
+      post("http://local/api/forms/oliant-ai-access", accessPayload({ company: "  " }), "203.0.113.61"),
+      now,
+      acceptedHubSpot(submissions),
+      accessEnv,
+    )
+    const companyBody = await missingCompany.json()
+    assert.equal(missingCompany.status, 400)
+    assert.match(companyBody.fieldErrors.company, /required/i)
+
+    const badSite = await handleOliantAiAccess(
+      post("http://local/api/forms/oliant-ai-access", accessPayload({ website: "harbor.example" }), "203.0.113.62"),
+      now,
+      acceptedHubSpot(submissions),
+      accessEnv,
+    )
+    const siteBody = await badSite.json()
+    assert.equal(badSite.status, 400)
+    assert.equal(siteBody.fieldErrors.website, "Enter a valid website URL.")
+
+    const longQuestion = await handleOliantAiAccess(
+      post(
+        "http://local/api/forms/oliant-ai-access",
+        accessPayload({ message: "a".repeat(501) }),
+        "203.0.113.63",
+      ),
+      now,
+      acceptedHubSpot(submissions),
+      accessEnv,
+    )
+    const questionBody = await longQuestion.json()
+    assert.equal(longQuestion.status, 400)
+    assert.match(questionBody.fieldErrors.message, /500/)
+    assert.equal(submissions.length, 0)
+  })
+
+  it("sends a lead to HubSpot with consent and stores the website apart from the classifier text", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const emails: FormEmail[] = []
+    const saved: NewSubmission[] = []
+    let classified = ""
+    const response = await handleOliantAiAccess(
+      post(
+        "http://local/api/forms/oliant-ai-access",
+        accessPayload(),
+        "203.0.113.64",
+        { cookie: "hubspotutk=0123456789abcdef0123456789abcdef" },
+      ),
+      now,
+      acceptedHubSpot(submissions, emails),
+      accessEnv,
+      {
+        save: async (row) => {
+          saved.push(row)
+          return { ok: true, id: "access-1" }
+        },
+        classify: async (submission) => {
+          classified = submission.message
+          assert.equal(submission.form, "oliant_ai_access")
+          return { category: "lead", confidence: null, reason: "disabled", model: null }
+        },
+      },
+    )
+    const body = await response.json()
+    assert.equal(response.status, 200)
+    assert.equal(body.t, 1)
+    assert.equal(emails.length, 0)
+    assert.equal(classified, "How do AI assistants describe us?")
+    assert.equal(saved[0]?.form, "oliant_ai_access")
+    assert.equal(saved[0]?.consent, true)
+    assert.equal(saved[0]?.category, "lead")
+    assert.match(saved[0]?.message ?? "", /Company website: https:\/\/harbor\.example/)
+    assert.match(saved[0]?.message ?? "", /How do AI assistants describe us\?/)
+    const submission = submissions[0]
+    assert.ok(submission)
+    assert.equal(submission.formGuid, accessFormId)
+    assert.equal(submission.formIdEnv, "HUBSPOT_FORM_OLIANT_AI")
+    assert.equal(submission.fields.find((field) => field.name === "email")?.value, "jane@example.com")
+    assert.equal(submission.fields.find((field) => field.name === "firstname")?.value, "Jane")
+    assert.equal(submission.fields.find((field) => field.name === "lastname")?.value, "Doe")
+    assert.equal(submission.fields.find((field) => field.name === "company")?.value, "Harbor Goods")
+    assert.equal(submission.fields.find((field) => field.name === "website")?.value, "https://harbor.example")
+    assert.equal(submission.fields.find((field) => field.name === "message")?.value, "How do AI assistants describe us?")
+    assert.equal(submission.fields.find((field) => field.name === "business_unit")?.value, BUSINESS_UNIT)
+    assert.equal(submission.fields.find((field) => field.name === "utm_source")?.value, "google")
+    assert.equal(submission.fields.some((field) => field.name === "lead_need"), false)
+    assert.equal(submission.context.hutk, "0123456789abcdef0123456789abcdef")
+    assert.equal(submission.context.pageUri, "https://www.oliant.io/services/digital-marketing-seo")
+    assert.deepEqual(submission.legalConsentOptions, {
+      consent: {
+        consentToProcess: true,
+        text: OLIANT_AI_ACCESS_CONSENT,
+        communications: [
+          {
+            value: true,
+            subscriptionTypeId: 445566,
+            text: OLIANT_AI_ACCESS_CONSENT,
+          },
+        ],
+      },
+    })
+  })
+
+  it("omits an empty question from HubSpot and still accepts the signup", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const response = await handleOliantAiAccess(
+      post("http://local/api/forms/oliant-ai-access", accessPayload({ message: "   " }), "203.0.113.65"),
+      now,
+      acceptedHubSpot(submissions),
+      accessEnv,
+      {
+        save: async (row) => {
+          assert.equal(row.message, "Company website: https://harbor.example")
+          return { ok: true, id: "access-empty" }
+        },
+        classify: async (submission) => {
+          assert.equal(submission.message, "")
+          return { category: "lead", confidence: null, reason: "disabled", model: null }
+        },
+      },
+    )
+    assert.equal(response.status, 200)
+    assert.equal(submissions[0]?.fields.some((field) => field.name === "message"), false)
+    assert.equal(submissions[0]?.fields.find((field) => field.name === "website")?.value, "https://harbor.example")
+  })
+
+  it("emails the signup when the form id or the subscription id is missing", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const emails: FormEmail[] = []
+    const logged: string[] = []
+    const original = console.error
+    console.error = (message?: unknown) => {
+      logged.push(String(message))
+    }
+    try {
+      const missingForm = await handleOliantAiAccess(
+        post("http://local/api/forms/oliant-ai-access", accessPayload(), "203.0.113.66"),
+        now,
+        {
+          submitHubSpot: async (submission) => {
+            submissions.push(submission)
+            return { ok: true as const, status: 200, host: "https://api-na2.hsforms.com", formId: "x" }
+          },
+          sendEmail: async (message) => {
+            emails.push(message)
+          },
+        },
+        { NODE_ENV: "test", HUBSPOT_OLIANT_AI_SUBSCRIPTION_ID: "445566" },
+        { save: async () => ({ ok: true, id: "access-no-form" }) },
+      )
+      assert.equal(missingForm.status, 200)
+      assert.equal(submissions.length, 0)
+      assert.equal(emails.length, 1)
+      assert.match(emails[0]?.text ?? "", /Company website: https:\/\/harbor\.example/)
+      assert.match(emails[0]?.subject ?? "", /Oliant\.AI early access/)
+      assert.match(logged.join("\n"), /HUBSPOT_FORM_OLIANT_AI is missing/)
+
+      logged.length = 0
+      const missingSubscription = await handleOliantAiAccess(
+        post("http://local/api/forms/oliant-ai-access", accessPayload(), "203.0.113.67"),
+        now,
+        {
+          submitHubSpot: async (submission) => {
+            submissions.push(submission)
+            return { ok: true as const, status: 200, host: "https://api-na2.hsforms.com", formId: "x" }
+          },
+          sendEmail: async (message) => {
+            emails.push(message)
+          },
+        },
+        { NODE_ENV: "test", HUBSPOT_FORM_OLIANT_AI: accessFormId },
+        { save: async () => ({ ok: true, id: "access-no-sub" }) },
+      )
+      assert.equal(missingSubscription.status, 200)
+      assert.equal(submissions.length, 0)
+      assert.equal(emails.length, 2)
+      assert.match(logged.join("\n"), /HUBSPOT_OLIANT_AI_SUBSCRIPTION_ID is missing/)
+    } finally {
+      console.error = original
+    }
+  })
+
+  it("replies to a vendor pitch and stores spam without calling HubSpot", async () => {
+    const hubspot: string[] = []
+    const sent: string[] = []
+    const vendor = await handleOliantAiAccess(
+      post(
+        "http://local/api/forms/oliant-ai-access",
+        accessPayload({
+          message: "We are an SEO agency asking to resell AI visibility services to Oliant.",
+        }),
+        "203.0.113.68",
+      ),
+      now,
+      {
+        submitHubSpot: async () => {
+          hubspot.push("hubspot")
+          return { ok: true as const, status: 200, host: "h", formId: "f" }
+        },
+        sendEmail: async () => {
+          hubspot.push("email")
+        },
+      },
+      { ...accessEnv, TRIAGE_REPLY_FROM: "Oliant <noreply@oliant.io>" },
+      {
+        save: async (row) => {
+          assert.equal(row.form, "oliant_ai_access")
+          assert.equal(row.category, "vendor_pitch")
+          return { ok: true, id: "access-vendor" }
+        },
+        limits: async () => "allow",
+        classify: async (submission) => {
+          assert.equal(submission.message.includes("Company website"), false)
+          return { category: "vendor_pitch", confidence: 0.96, reason: "resell", model: "m" }
+        },
+        sendOutbound: async (message) => {
+          sent.push(message.subject)
+        },
+      },
+    )
+    assert.equal((await vendor.json()).t, 0)
+    assert.deepEqual(hubspot, [])
+    assert.equal(sent[0], VENDOR_SUBJECT)
+
+    const spamSent: string[] = []
+    const spamHubspot: string[] = []
+    const spam = await handleOliantAiAccess(
+      post("http://local/api/forms/oliant-ai-access", accessPayload(), "203.0.113.69"),
+      now,
+      {
+        submitHubSpot: async () => {
+          spamHubspot.push("hubspot")
+          return { ok: true as const, status: 200, host: "h", formId: "f" }
+        },
+      },
+      accessEnv,
+      {
+        save: async (row) => {
+          assert.equal(row.category, "spam")
+          assert.equal(row.form, "oliant_ai_access")
+          return { ok: true, id: "access-spam" }
+        },
+        classify: async () => ({ category: "spam", confidence: 0.99, reason: "junk", model: "m" }),
+        sendOutbound: async () => {
+          spamSent.push("sent")
+        },
+      },
+    )
+    assert.equal((await spam.json()).t, 0)
+    assert.deepEqual(spamSent, [])
+    assert.deepEqual(spamHubspot, [])
+  })
+
+  it("keeps the early-access form on the Growth Systems page and off any other site", () => {
+    const formSource = readFileSync(
+      new URL("../../components/forms/OliantAiAccessForm.tsx", import.meta.url),
+      "utf8",
+    )
+    assert.match(formSource, /Request early access to Oliant\.AI/)
+    assert.match(formSource, /OLIANT_AI_ACCESS_CONSENT/)
+    assert.match(formSource, /OLIANT_AI_ACCESS_SUCCESS/)
+    assert.match(formSource, /href="\/privacy-policy"/)
+    assert.match(formSource, /name="consent"[\s\S]*?required[\s\S]*?defaultChecked=\{false\}/)
+    assert.match(formSource, /<Honeypot/)
+    assert.match(formSource, /maxLength=\{500\}/)
+    assert.equal(formSource.includes("http://") || formSource.includes("https://"), false)
+    assert.equal(
+      OLIANT_AI_ACCESS_SUCCESS,
+      "Thanks, you're on the list. We'll be in touch when a spot opens.",
+    )
+    assert.equal(
+      OLIANT_AI_ACCESS_CONSENT,
+      "I'd like to receive Oliant.AI updates and an invitation when access opens, and I accept the Privacy Policy. You can unsubscribe at any time.",
+    )
+    const page = readFileSync(new URL("../../content/solutions/growth-systems.md", import.meta.url), "utf8")
+    assert.match(page, /signup: oliant-ai-access/)
+    assert.equal(page.includes("http://") || page.includes("https://"), false)
+    assert.equal(page.includes("linkLabel"), false)
+    const copy = readFileSync(new URL("../../docs/stage2/COPY.md", import.meta.url), "utf8")
+    assert.equal(copy.includes("OLIANT_AI_URL"), false)
+  })
+})
+
 const SEEDED_SPAMMER = "v.an.ess.a.drj.ij.n.i.zhs.t.ephe.n.s@gmail.com"
 const RANDOM_NAME = "XrVIlWWRLqsjosArRJPWwKR"
 
@@ -875,6 +1214,42 @@ describe("spam checks", () => {
         assert.equal(row.email, "bot@example.com")
         assert.equal(row.message, "Buy now")
         assert.equal(row.page, "https://www.oliant.io/schedule-a-call")
+      },
+    )
+  })
+
+  it("stores an Oliant.AI honeypot hit with the website and does not call HubSpot", async () => {
+    await expectHeld(
+      (delivery, deps) =>
+        handleOliantAiAccess(
+          post(
+            "http://local/api/forms/oliant-ai-access",
+            ready({
+              name: "Bot",
+              email: "bot@example.com",
+              company: "Rank Ladder",
+              website: "https://harbor.example",
+              message: "Learn about us",
+              [HONEYPOT_FIELD]: "http://spam.test",
+              startedAt: now,
+              pageUrl: "https://www.oliant.io/services/digital-marketing-seo",
+            }),
+            "203.0.113.70",
+          ),
+          now,
+          delivery,
+          accessEnv,
+          deps,
+        ),
+      "/api/forms/oliant-ai-access",
+      "honeypot",
+      "honeypot",
+      (row) => {
+        assert.equal(row.form, "oliant_ai_access")
+        assert.equal(row.name, "Bot")
+        assert.match(row.message, /Company website: https:\/\/harbor\.example/)
+        assert.match(row.message, /Learn about us/)
+        assert.equal(JSON.stringify(row).includes("spam.test"), false)
       },
     )
   })

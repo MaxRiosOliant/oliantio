@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { OliantAiAccessForm } from "@/components/forms/OliantAiAccessForm"
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/sections/Breadcrumbs"
 import { CtaBand } from "@/components/sections/CtaBand"
 import { HeroCurve } from "@/components/sections/HeroCurve"
@@ -170,7 +171,9 @@ function SectionBody({ section, tone }: { section: SectionData; tone: Tone }) {
           {section.box.note ? (
             <p className="mt-3 text-base leading-[1.6]">{section.box.note}</p>
           ) : null}
-          {section.box.href && section.box.linkLabel ? (
+          {section.box.signup === "oliant-ai-access" ? (
+            <OliantAiAccessForm />
+          ) : section.box.href && section.box.linkLabel ? (
             <BoxLink href={section.box.href} label={section.box.linkLabel} />
           ) : null}
         </aside>

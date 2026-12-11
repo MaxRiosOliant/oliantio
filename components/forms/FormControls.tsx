@@ -104,15 +104,17 @@ export function FormBanner({
   kind,
   className = "text-base leading-[1.6]",
   tone = "light",
+  successMessage = FORM_SUCCESS,
 }: {
   kind: "success" | "error" | null
   className?: string
   tone?: "light" | "dark"
+  successMessage?: string
 }) {
   if (kind === "success") {
     return (
       <p role="status" className={className}>
-        {FORM_SUCCESS}
+        {successMessage}
       </p>
     )
   }

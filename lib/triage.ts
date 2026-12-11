@@ -21,8 +21,12 @@ export type TriageDecision = {
   model: string | null
 }
 
+export const TRIAGE_FORMS = ["contact", "schedule", "oliant_ai_access"] as const
+
+export type TriageForm = (typeof TRIAGE_FORMS)[number]
+
 export type TriageSubmission = {
-  form: "contact" | "schedule"
+  form: TriageForm
   name: string
   email: string
   company: string
@@ -50,7 +54,9 @@ Direction matters. An agency or company asking OLIANT to deliver work for it, or
 
 Signs of automated sales outreach are vendor_pitch: an email subject in the Name field (for example "Re: Cooperation offer"), a generic greeting such as "Good day there", the sender's own website or signature block, and a request to "schedule a brief call" to present their services.
 
-The lead_need field is the answer to "What would you like help with?". It does not decide the category. Judge by the message. The email domain does not decide the category, including when the domain looks synthetic. Use a lower confidence when the message could fit two categories.`
+The lead_need field is the answer to "What would you like help with?". It does not decide the category. Judge by the message. The email domain does not decide the category, including when the domain looks synthetic. Use a lower confidence when the message could fit two categories.
+
+When form is oliant_ai_access, the person is asking for early access to Oliant.AI. A request for access counts as a lead. That includes a short or empty message from someone who wants to learn how AI assistants describe their own business. An agency asking to resell, white-label, or sell AI visibility services to Oliant is a vendor_pitch.`
 
 const modelOutput = z.object({
   category: z.string(),

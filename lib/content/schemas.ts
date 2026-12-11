@@ -133,6 +133,7 @@ const narrativeBoxSchema = z
     title: z.string().min(1),
     text: z.string().min(1),
     note: z.string().min(1).optional(),
+    signup: z.literal("oliant-ai-access").optional(),
     href: z
       .string()
       .regex(/^(\/|https:\/\/)/, "Must be a site path or https URL")

@@ -128,7 +128,7 @@ Most AI pilots stall between the demo and daily use. Outputs need checking, exce
 - **Box: Powered by Oliant.AI**
   - **Title:** Oliant.AI — AI visibility and discovery intelligence
   - **Text:** More buyers now ask AI assistants which providers to consider. Oliant.AI, our own platform, tests how AI systems answer realistic buyer questions about your market, both from what they already know and when they research the web, and turns those answers into measurements, insights and evidence-backed recommendations. In Growth Systems we use it to find what to fix, and to show what changed after we fix it.
-  - **Access:** Oliant.AI is currently available by invitation. → Request access *(link: OLIANT_AI_URL, confirm)*
+  - **Access:** Oliant.AI is currently available by invitation. The box contains the early-access form, titled "Request early access to Oliant.AI". No link to another Oliant.AI site.
 - **Case:** Navegaxelmundo *(confirm permission + facts; see below)*
 
 ## How we work — /how-we-work
