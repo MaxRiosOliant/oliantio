@@ -86,11 +86,23 @@ function isHttpUrl(value: string) {
   }
 }
 
+const HTTP_SCHEME = /^https?:\/\//i
+const ANY_SCHEME = /^[a-z][a-z0-9+.-]*:/i
+
+/** HubSpot leaves contact property `website` empty when the value has no http(s) scheme. */
+function withHttpScheme(value: string) {
+  if (HTTP_SCHEME.test(value)) return value.replace(HTTP_SCHEME, (scheme) => scheme.toLowerCase())
+  const scheme = ANY_SCHEME.exec(value)
+  if (scheme && !scheme[0].includes(".")) return value
+  return `https://${value.replace(/^\/\//, "")}`
+}
+
 const websiteSchema = z
   .string({ error: "Enter a valid website URL." })
   .trim()
   .min(1, "Enter a valid website URL.")
   .max(2000, "Enter a valid website URL.")
+  .transform(withHttpScheme)
   .refine(isHttpUrl, { message: "Enter a valid website URL." })
 
 export const oliantAiAccessSchema = z.object({
