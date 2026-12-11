@@ -40,7 +40,7 @@ export function NewsletterForm({ idPrefix }: { idPrefix?: string }) {
       className="relative mb-[15px] flex flex-col items-start gap-4 py-[var(--size-2rem)]"
       onSubmit={onSubmit}
       noValidate
-      aria-label="Newsletter"
+      aria-label={idPrefix ? "Subscribe to the newsletter" : "Newsletter"}
     >
       <label htmlFor={emailId} className={`trim-text text-lg leading-[1.6] ${fieldLabelClass("onLight")}`}>
         {footer.emailLabel}
