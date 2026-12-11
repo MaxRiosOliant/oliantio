@@ -96,9 +96,12 @@ export function OliantAiAccessForm() {
         <label className="block">
           <span className="font-medium">Company website</span>
           <input
-            type="url"
+            type="text"
             name="website"
+            inputMode="url"
             autoComplete="url"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             maxLength={2000}
             aria-invalid={fieldErrors.website ? true : undefined}

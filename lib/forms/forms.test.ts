@@ -862,7 +862,7 @@ function accessPayload(extra: Record<string, unknown> = {}) {
     name: "Jane Doe",
     email: "jane@example.com",
     company: "Harbor Goods",
-    website: "https://harbor.example",
+    website: "harbor.example",
     message: "How do AI assistants describe us?",
     consent: true,
     pageUrl: "https://www.oliant.io/services/digital-marketing-seo",
@@ -911,7 +911,7 @@ describe("Oliant.AI early access", () => {
     assert.match(companyBody.fieldErrors.company, /required/i)
 
     const badSite = await handleOliantAiAccess(
-      post("http://local/api/forms/oliant-ai-access", accessPayload({ website: "harbor.example" }), "203.0.113.62"),
+      post("http://local/api/forms/oliant-ai-access", accessPayload({ website: "not a url" }), "203.0.113.62"),
       now,
       acceptedHubSpot(submissions),
       accessEnv,
@@ -919,6 +919,20 @@ describe("Oliant.AI early access", () => {
     const siteBody = await badSite.json()
     assert.equal(badSite.status, 400)
     assert.equal(siteBody.fieldErrors.website, "Enter a valid website URL.")
+
+    const ftpSite = await handleOliantAiAccess(
+      post(
+        "http://local/api/forms/oliant-ai-access",
+        accessPayload({ website: "ftp://harbor.example" }),
+        "203.0.113.74",
+      ),
+      now,
+      acceptedHubSpot(submissions),
+      accessEnv,
+    )
+    const ftpBody = await ftpSite.json()
+    assert.equal(ftpSite.status, 400)
+    assert.equal(ftpBody.fieldErrors.website, "Enter a valid website URL.")
 
     const longQuestion = await handleOliantAiAccess(
       post(
@@ -977,15 +991,24 @@ describe("Oliant.AI early access", () => {
     assert.ok(submission)
     assert.equal(submission.formGuid, accessFormId)
     assert.equal(submission.formIdEnv, "HUBSPOT_FORM_OLIANT_AI")
-    assert.equal(submission.fields.find((field) => field.name === "email")?.value, "jane@example.com")
-    assert.equal(submission.fields.find((field) => field.name === "firstname")?.value, "Jane")
-    assert.equal(submission.fields.find((field) => field.name === "lastname")?.value, "Doe")
-    assert.equal(submission.fields.find((field) => field.name === "company")?.value, "Harbor Goods")
-    assert.equal(submission.fields.find((field) => field.name === "website")?.value, "https://harbor.example")
-    assert.equal(submission.fields.find((field) => field.name === "message")?.value, "How do AI assistants describe us?")
-    assert.equal(submission.fields.find((field) => field.name === "business_unit")?.value, BUSINESS_UNIT)
-    assert.equal(submission.fields.find((field) => field.name === "utm_source")?.value, "google")
-    assert.equal(submission.fields.some((field) => field.name === "lead_need"), false)
+    assert.deepEqual(submission.fields, [
+      { objectTypeId: "0-1", name: "email", value: "jane@example.com" },
+      { objectTypeId: "0-1", name: "firstname", value: "Jane" },
+      { objectTypeId: "0-1", name: "lastname", value: "Doe" },
+      { objectTypeId: "0-1", name: "company", value: "Harbor Goods" },
+      { objectTypeId: "0-1", name: "website", value: "https://harbor.example" },
+      { objectTypeId: "0-1", name: "message", value: "How do AI assistants describe us?" },
+      { objectTypeId: "0-1", name: "business_unit", value: BUSINESS_UNIT },
+      { objectTypeId: "0-1", name: "utm_source", value: "google" },
+      { objectTypeId: "0-1", name: "utm_medium", value: "cpc" },
+      { objectTypeId: "0-1", name: "utm_campaign", value: "spring" },
+    ])
+    assert.equal(
+      submission.fields.some(
+        (field) => field.name === "companyWebsite" || field.name === "company_website" || field.name === "url",
+      ),
+      false,
+    )
     assert.equal(submission.context.hutk, "0123456789abcdef0123456789abcdef")
     assert.equal(submission.context.pageUri, "https://www.oliant.io/services/digital-marketing-seo")
     assert.deepEqual(submission.legalConsentOptions, {
@@ -1001,6 +1024,38 @@ describe("Oliant.AI early access", () => {
         ],
       },
     })
+  })
+
+  it("prefixes https when the website scheme is missing and keeps http or https", async () => {
+    const cases = [
+      { website: "https://harbor.example", value: "https://harbor.example" },
+      { website: "HTTP://harbor.example/about", value: "http://harbor.example/about" },
+      { website: "//harbor.example", value: "https://harbor.example" },
+      { website: "harbor.example:8080", value: "https://harbor.example:8080" },
+    ]
+    for (const [index, item] of cases.entries()) {
+      const submissions: HubSpotSubmission[] = []
+      const response = await handleOliantAiAccess(
+        post(
+          "http://local/api/forms/oliant-ai-access",
+          accessPayload({ website: item.website }),
+          `203.0.113.${80 + index}`,
+        ),
+        now,
+        acceptedHubSpot(submissions),
+        accessEnv,
+        { save: async () => ({ ok: true, id: `access-scheme-${index}` }) },
+      )
+      assert.equal(response.status, 200)
+      assert.deepEqual(
+        submissions[0]?.fields.find((field) => field.name === "website"),
+        { objectTypeId: "0-1", name: "website", value: item.value },
+      )
+      assert.deepEqual(
+        submissions[0]?.fields.find((field) => field.name === "message"),
+        { objectTypeId: "0-1", name: "message", value: "How do AI assistants describe us?" },
+      )
+    }
   })
 
   it("omits an empty question from HubSpot and still accepts the signup", async () => {
@@ -1164,6 +1219,9 @@ describe("Oliant.AI early access", () => {
     assert.match(formSource, /href="\/privacy-policy"/)
     assert.match(formSource, /name="consent"[\s\S]*?required[\s\S]*?defaultChecked=\{false\}/)
     assert.match(formSource, /<Honeypot/)
+    assert.match(formSource, /name="website"/)
+    assert.match(formSource, /name="message"/)
+    assert.equal(formSource.includes('type="url"'), false)
     assert.match(formSource, /maxLength=\{500\}/)
     assert.equal(formSource.includes("http://") || formSource.includes("https://"), false)
     assert.equal(
