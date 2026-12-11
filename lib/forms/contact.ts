@@ -2,10 +2,11 @@ import { BUSINESS_UNIT } from "../../config/hubspot.ts"
 import { formContext, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
 
 import { hiddenEmailFields } from "./attribution.ts"
-import { deliverBlockedLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
+import { resolveDelivery, type FormDelivery } from "./deliver.ts"
 import { routeSubmission } from "./triage-route.ts"
 import { formBody, formSubject, type FormEmail } from "./email.ts"
-import { admit, jsonError } from "./http.ts"
+import { admitSubmission, holdSubmission, type FormDeps } from "./hold.ts"
+import { jsonError } from "./http.ts"
 import { leadNeedLabel } from "./lead-need.ts"
 import { personNameFields } from "./name.ts"
 import { contactSchema, fieldErrorsFrom, type ContactInput } from "./schema.ts"
@@ -59,15 +60,19 @@ export function handleContact(
   request: Request,
   now = Date.now(),
   delivery?: FormDelivery | ((message: FormEmail) => Promise<void>),
+  deps: FormDeps = {},
 ) {
-  return submitContact(request, now, resolveDelivery(delivery))
+  return submitContact(request, now, resolveDelivery(delivery), deps)
 }
 
-async function submitContact(request: Request, now: number, delivery: FormDelivery) {
-  const admission = await admit(request, now)
+async function submitContact(request: Request, now: number, delivery: FormDelivery, deps: FormDeps) {
+  const admission = await admitSubmission(request, now, deps)
   if (admission.type === "done") return admission.response
   if (admission.type === "honeypot") {
-    return deliverBlockedLead(admission.body, contactSchema, buildContactEmail, now, delivery)
+    return holdSubmission("contact", admission.body, "honeypot", "honeypot", deps.save)
+  }
+  if (admission.type === "blocked") {
+    return holdSubmission("contact", admission.body, "blocked", admission.reason, deps.save)
   }
 
   const parsed = contactSchema.safeParse(admission.body)

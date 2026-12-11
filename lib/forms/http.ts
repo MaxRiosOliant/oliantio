@@ -1,3 +1,5 @@
+import { blockReason, submissionIdentity, type BlocklistEntry } from "./blocklist.ts"
+import { safeError } from "./redact.ts"
 import { FORM_ERROR } from "./messages.ts"
 import { allowIp, clientIp, honeypotFilled, timingOk } from "./spam.ts"
 
@@ -22,22 +24,27 @@ export async function readJson(request: Request) {
   }
 }
 
+export type AdmitOptions = {
+  loadBlocklist?: () => Promise<readonly BlocklistEntry[]>
+}
+
 export type Admission =
   | { type: "proceed"; body: unknown }
   | { type: "honeypot"; body: unknown }
+  | { type: "blocked"; body: unknown; reason: string }
   | { type: "done"; response: Response }
 
 function logBlocked(request: Request, reason: string) {
   console.log(`form blocked ${reason} ${new URL(request.url).pathname}`)
 }
 
-/** Rate limit, honeypot, and minimum time. Honeypot hits look like success to the sender. */
+/** Rate limit, honeypot, blocklist, and minimum time. Honeypot and blocklist hits look like success. */
 function blocked(request: Request, reason: string, response: Response): Admission {
   logBlocked(request, reason)
   return { type: "done", response }
 }
 
-export async function admit(request: Request, now = Date.now()): Promise<Admission> {
+export async function admit(request: Request, now = Date.now(), options: AdmitOptions = {}): Promise<Admission> {
   if (!allowIp(clientIp(request), now)) {
     return blocked(request, "rate-limit", jsonError(429))
   }
@@ -46,6 +53,21 @@ export async function admit(request: Request, now = Date.now()): Promise<Admissi
   if (honeypotFilled(body)) {
     logBlocked(request, "honeypot")
     return { type: "honeypot", body }
+  }
+
+  let entries: readonly BlocklistEntry[] = []
+  if (options.loadBlocklist) {
+    try {
+      const loaded = await options.loadBlocklist()
+      entries = Array.isArray(loaded) ? loaded : []
+    } catch (error) {
+      console.error(`form blocklist failed ${safeError(error)}`)
+    }
+  }
+  const reason = blockReason(submissionIdentity(body), entries)
+  if (reason) {
+    logBlocked(request, reason)
+    return { type: "blocked", body, reason }
   }
 
   if (!timingOk(body, now)) {

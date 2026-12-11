@@ -1,15 +1,30 @@
 import { neon } from "@neondatabase/serverless"
 
 import { emailDomain, safeError } from "../forms/redact.ts"
-import type { TriageCategory } from "../triage.ts"
 
 export const AUTOREPLY_PER_EMAIL = 1
 export const AUTOREPLY_PER_HOUR = 30
 export const RETENTION_SPAM_DAYS = 90
 export const RETENTION_DAYS = 730
 
+export const SUBMISSION_CATEGORIES = [
+  "lead",
+  "vendor_pitch",
+  "job_seeker",
+  "spam",
+  "honeypot",
+  "blocked",
+] as const
+
+export type SubmissionCategory = (typeof SUBMISSION_CATEGORIES)[number]
+
+export type SubmissionForm = "contact" | "schedule" | "newsletter"
+
+/** Spam-like rows use the short retention window. */
+export const SHORT_RETENTION_CATEGORIES = ["spam", "honeypot", "blocked"] as const
+
 export type NewSubmission = {
-  form: "contact" | "schedule"
+  form: SubmissionForm
   name: string
   email: string
   company: string | null
@@ -19,11 +34,23 @@ export type NewSubmission = {
   utmSource: string | null
   utmMedium: string | null
   utmCampaign: string | null
-  category: TriageCategory
+  category: SubmissionCategory
   confidence: number | null
   reason: string
   model: string | null
   consent: boolean | null
+}
+
+export type HoneypotDigestRow = {
+  createdAt: string
+  form: string
+  name: string
+  email: string
+}
+
+export type ClaimedHoneypots = {
+  claimedAt: string
+  rows: HoneypotDigestRow[]
 }
 
 export type SubmissionPatch = {
@@ -172,15 +199,67 @@ export async function deleteExpiredSubmissions(env: NodeJS.ProcessEnv = process.
   const otherCutoff = retentionCutoff(windows.days, now)
   const spam = await sql`
     DELETE FROM form_submissions
-    WHERE category = 'spam' AND created_at < ${spamCutoff}::timestamptz
+    WHERE category IN ('spam', 'honeypot', 'blocked') AND created_at < ${spamCutoff}::timestamptz
     RETURNING id
   `
   const rest = await sql`
     DELETE FROM form_submissions
-    WHERE category <> 'spam' AND created_at < ${otherCutoff}::timestamptz
+    WHERE category NOT IN ('spam', 'honeypot', 'blocked') AND created_at < ${otherCutoff}::timestamptz
     RETURNING id
   `
   return { spamDeleted: spam.length, deleted: rest.length }
+}
+
+export async function claimHoneypotDigest(cutoff: Date, now = Date.now(), url = databaseUrl()): Promise<ClaimedHoneypots> {
+  if (!url) throw new Error("DATABASE_URL is missing")
+  const claimedAt = new Date(now).toISOString()
+  const sql = neon(url)
+  const rows = await sql`
+    UPDATE form_submissions
+    SET digest_sent_at = ${claimedAt}::timestamptz
+    WHERE category = 'honeypot'
+      AND digest_sent_at IS NULL
+      AND created_at < ${cutoff.toISOString()}::timestamptz
+    RETURNING created_at, form, name, email
+  `
+  const mapped = rows.map((row) => digestRow(row as Record<string, unknown>))
+  mapped.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  return { claimedAt: mapped.length > 0 ? claimedAt : "", rows: mapped }
+}
+
+export async function releaseHoneypotDigest(claimedAt: string, url = databaseUrl()) {
+  if (!claimedAt) return
+  if (!url) throw new Error("DATABASE_URL is missing")
+  const sql = neon(url)
+  await sql`
+    UPDATE form_submissions
+    SET digest_sent_at = NULL
+    WHERE category = 'honeypot'
+      AND digest_sent_at = ${claimedAt}::timestamptz
+  `
+}
+
+function digestRow(row: Record<string, unknown>): HoneypotDigestRow {
+  return {
+    createdAt: instant(row.created_at),
+    form: text(row.form),
+    name: text(row.name),
+    email: text(row.email),
+  }
+}
+
+function text(value: unknown) {
+  return typeof value === "string" ? value : ""
+}
+
+function instant(value: unknown) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString()
+  if (typeof value === "string") {
+    const parsed = new Date(value)
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString()
+    return value
+  }
+  return ""
 }
 
 export async function deleteSubmissionsByEmail(email: string, url = databaseUrl()) {

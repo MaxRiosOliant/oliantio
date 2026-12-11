@@ -2,9 +2,10 @@ import { BUSINESS_UNIT } from "../../config/hubspot.ts"
 import { formContext, formGuid, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
 
 import { hiddenEmailFields } from "./attribution.ts"
-import { deliverBlockedLead, deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
+import { deliverLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
 import { formBody, formSubject, type FormEmail } from "./email.ts"
-import { admit, jsonError } from "./http.ts"
+import { admitSubmission, holdSubmission, type FormDeps } from "./hold.ts"
+import { jsonError } from "./http.ts"
 import { formNames } from "./messages.ts"
 import { fieldErrorsFrom, newsletterSchema, type NewsletterInput } from "./schema.ts"
 
@@ -87,8 +88,9 @@ export function handleNewsletter(
   now = Date.now(),
   delivery?: FormDelivery,
   env: NodeJS.ProcessEnv = process.env,
+  deps: FormDeps = {},
 ) {
-  return submitNewsletter(request, now, resolveDelivery(delivery), env)
+  return submitNewsletter(request, now, resolveDelivery(delivery), env, deps)
 }
 
 async function submitNewsletter(
@@ -96,11 +98,15 @@ async function submitNewsletter(
   now: number,
   delivery: FormDelivery,
   env: NodeJS.ProcessEnv,
+  deps: FormDeps,
 ) {
-  const admission = await admit(request, now)
+  const admission = await admitSubmission(request, now, deps)
   if (admission.type === "done") return admission.response
   if (admission.type === "honeypot") {
-    return deliverBlockedLead(admission.body, newsletterSchema, buildNewsletterEmail, now, delivery)
+    return holdSubmission("newsletter", admission.body, "honeypot", "honeypot", deps.save)
+  }
+  if (admission.type === "blocked") {
+    return holdSubmission("newsletter", admission.body, "blocked", admission.reason, deps.save)
   }
 
   const parsed = newsletterSchema.safeParse(admission.body)

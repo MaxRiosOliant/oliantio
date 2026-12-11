@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/form-retention",
       "schedule": "30 7 * * *"
+    },
+    {
+      "path": "/api/cron/form-honeypot-digest",
+      "schedule": "15 13 * * *"
     }
   ]
 }

@@ -14,7 +14,8 @@
     "lint": "eslint",
     "visual:check": "node scripts/visual-check.mjs",
     "brand:images": "node scripts/generate-brand-images.mjs",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/forms/forms.test.ts lib/forms/triage.test.ts lib/hubspot.test.ts lib/analytics-consent.test.ts lib/nav-redirects.test.ts",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/forms/forms.test.ts lib/forms/blocklist.test.ts lib/forms/triage.test.ts lib/hubspot.test.ts lib/analytics-consent.test.ts lib/nav-redirects.test.ts",
+    "blocklist:add": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/blocklist-add.mts",
     "db:migrate": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/db-migrate.mts",
     "db:delete-contact": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/db-delete-contact.mts",
     "triage:eval": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/triage-eval.mts"

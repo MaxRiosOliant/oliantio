@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs"
 import { afterEach, beforeEach, describe, it } from "node:test"
 
 import { BUSINESS_UNIT } from "../../config/hubspot.ts"
+import type { NewSubmission } from "../db/submissions.ts"
 import { readHubSpotConfig, submitHubSpotForm, type HubSpotSubmission } from "../hubspot.ts"
+import type { FormDeps } from "./hold.ts"
 import { contactFormId, handleContact } from "./contact.ts"
 import { formSubject, safePageUrl, type FormEmail } from "./email.ts"
 import { publicMeetingsUrl } from "./meetings.ts"
@@ -364,9 +366,9 @@ describe("contact us", { concurrency: 1 }, () => {
     assert.equal(sent[0].subject, `[oliant.io] Contact: Engineering project (web, MVP, custom) — Jane Bcc: x`)
   })
 
-  it("emails a blocked copy when the honeypot is filled and does not call HubSpot", async () => {
-    await expectBlockedCopy(
-      (delivery) =>
+  it("stores a honeypot hit and does not email, classify, or call HubSpot", async () => {
+    await expectHeld(
+      (delivery, deps) =>
         handleContact(
           post(
             "http://local/api/forms/contact-us",
@@ -374,15 +376,20 @@ describe("contact us", { concurrency: 1 }, () => {
           ),
           now,
           delivery,
+          deps,
         ),
       "/api/forms/contact-us",
-      (email) => {
-        assert.match(email.subject, /Contact: Engineering project/)
-        assert.match(email.text, /Name: Jane Doe/)
-        assert.match(email.text, /Work email: jane@example.com/)
-        assert.match(email.text, /Company: Acme/)
-        assert.match(email.text, /Message: We need a team for a new product\./)
-        assert.doesNotMatch(email.text, new RegExp(HONEYPOT_FIELD))
+      "honeypot",
+      "honeypot",
+      (row) => {
+        assert.equal(row.form, "contact")
+        assert.equal(row.name, "Jane Doe")
+        assert.equal(row.email, "jane@example.com")
+        assert.equal(row.company, "Acme")
+        assert.equal(row.leadNeed, "engineering_project")
+        assert.equal(row.message, "We need a team for a new product.")
+        assert.equal(row.page, "https://www.oliant.io/contact-us")
+        assert.equal(JSON.stringify(row).includes("spam.test"), false)
       },
     )
   })
@@ -637,32 +644,55 @@ function acceptedHubSpot(submissions: HubSpotSubmission[], emails: FormEmail[] =
   }
 }
 
-async function expectBlockedCopy(
-  submit: (delivery: ReturnType<typeof acceptedHubSpot>) => Promise<Response>,
+async function expectHeld(
+  submit: (delivery: ReturnType<typeof acceptedHubSpot>, deps: FormDeps) => Promise<Response>,
   pathname: string,
-  assertEmail: (email: FormEmail) => void,
+  category: "honeypot" | "blocked",
+  reason: string,
+  assertRow: (row: NewSubmission) => void,
 ) {
   const submissions: HubSpotSubmission[] = []
   const emails: FormEmail[] = []
+  const saved: NewSubmission[] = []
   const logged: string[] = []
-  const original = console.log
+  const info: string[] = []
+  const log = console.log
+  const infoWrite = console.info
   console.log = (...args: unknown[]) => {
     logged.push(args.map(String).join(" "))
   }
+  console.info = (...args: unknown[]) => {
+    info.push(args.map(String).join(" "))
+  }
   try {
-    const response = await submit(acceptedHubSpot(submissions, emails))
+    const response = await submit(acceptedHubSpot(submissions, emails), {
+      save: async (row) => {
+        saved.push(row)
+        return { ok: true, id: "held-1" }
+      },
+    })
     const body = await response.json()
     assert.equal(response.status, 200)
     assert.equal(body.ok, true)
+    assert.equal(body.t, 0)
     assert.equal(submissions.length, 0)
-    assert.equal(emails.length, 1)
-    const email = emails[0]
-    assert.ok(email)
-    assert.match(email.subject, /^\[Honeypot blocked\] /)
-    assert.equal(logged.includes(`form blocked honeypot ${pathname}`), true)
-    assertEmail(email)
+    assert.equal(emails.length, 0)
+    assert.equal(saved.length, 1)
+    const row = saved[0]
+    assert.ok(row)
+    assert.equal(row.category, category)
+    assert.equal(row.reason, reason)
+    assert.equal(row.confidence, null)
+    assert.equal(row.model, null)
+    assert.equal(row.consent, null)
+    assert.equal(JSON.stringify(row).includes(HONEYPOT_FIELD), false)
+    assert.equal(logged.includes(`form blocked ${reason} ${pathname}`), true)
+    assert.equal(logged.some((line) => line.includes("@")), false)
+    assert.equal(info.some((line) => line.startsWith("triage ")), false)
+    assertRow(row)
   } finally {
-    console.log = original
+    console.log = log
+    console.info = infoWrite
   }
 }
 
@@ -814,10 +844,13 @@ describe("newsletter", () => {
   })
 })
 
+const SEEDED_SPAMMER = "v.an.ess.a.drj.ij.n.i.zhs.t.ephe.n.s@gmail.com"
+const RANDOM_NAME = "XrVIlWWRLqsjosArRJPWwKR"
+
 describe("spam checks", () => {
-  it("emails a blocked copy when the honeypot is filled and does not call HubSpot", async () => {
-    await expectBlockedCopy(
-      (delivery) =>
+  it("stores a schedule honeypot hit and does not email or call HubSpot", async () => {
+    await expectHeld(
+      (delivery, deps) =>
         handleSchedule(
           post(
             "http://local/api/forms/schedule-a-call",
@@ -831,24 +864,24 @@ describe("spam checks", () => {
           ),
           now,
           delivery,
+          deps,
         ),
       "/api/forms/schedule-a-call",
-      (email) => {
-        assert.equal(email.replyTo, "bot@example.com")
-        assert.match(email.subject, new RegExp(formNames.schedule))
-        assert.match(email.text, /Name: Bot/)
-        assert.match(email.text, /Email Address: bot@example.com/)
-        assert.match(email.text, /How can I help you\?: Buy now/)
-        assert.match(email.text, /Page: https:\/\/www\.oliant\.io\/schedule-a-call/)
-        assert.match(email.text, /Submitted: 2026-11-21T18:00:00.000Z/)
-        assert.doesNotMatch(email.text, new RegExp(HONEYPOT_FIELD))
+      "honeypot",
+      "honeypot",
+      (row) => {
+        assert.equal(row.form, "schedule")
+        assert.equal(row.name, "Bot")
+        assert.equal(row.email, "bot@example.com")
+        assert.equal(row.message, "Buy now")
+        assert.equal(row.page, "https://www.oliant.io/schedule-a-call")
       },
     )
   })
 
-  it("emails the raw payload when a filled honeypot fails validation", async () => {
-    await expectBlockedCopy(
-      (delivery) =>
+  it("stores a honeypot hit that fails validation", async () => {
+    await expectHeld(
+      (delivery, deps) =>
         handleSchedule(
           post(
             "http://local/api/forms/schedule-a-call",
@@ -862,19 +895,23 @@ describe("spam checks", () => {
           ),
           now,
           delivery,
+          deps,
         ),
       "/api/forms/schedule-a-call",
-      (email) => {
-        assert.match(email.text, /email: not-an-email/)
-        assert.match(email.text, /message: Hello/)
-        assert.match(email.text, new RegExp(`${HONEYPOT_FIELD}: http://spam.test`))
+      "honeypot",
+      "honeypot",
+      (row) => {
+        assert.equal(row.email, "not-an-email")
+        assert.equal(row.name, "Jane")
+        assert.equal(row.message, "Hello")
+        assert.equal(JSON.stringify(row).includes("spam.test"), false)
       },
     )
   })
 
-  it("emails a blocked newsletter copy and does not call HubSpot", async () => {
-    await expectBlockedCopy(
-      (delivery) =>
+  it("stores a newsletter honeypot hit and does not call HubSpot", async () => {
+    await expectHeld(
+      (delivery, deps) =>
         handleNewsletter(
           post(
             "http://local/api/forms/newsletter",
@@ -888,15 +925,245 @@ describe("spam checks", () => {
           now,
           delivery,
           newsletterEnv,
+          deps,
         ),
       "/api/forms/newsletter",
-      (email) => {
-        assert.equal(email.replyTo, "ada@example.com")
-        assert.match(email.subject, new RegExp(formNames.newsletter))
-        assert.match(email.text, /Email: ada@example.com/)
-        assert.match(email.text, /Terms: Yes/)
+      "honeypot",
+      "honeypot",
+      (row) => {
+        assert.equal(row.form, "newsletter")
+        assert.equal(row.email, "ada@example.com")
+        assert.equal(row.name, "")
+        assert.equal(row.message, "")
       },
     )
+  })
+
+  it("keeps a honeypot hit as honeypot when the address is also blocklisted", async () => {
+    await expectHeld(
+      (delivery, deps) =>
+        handleContact(
+          post(
+            "http://local/api/forms/contact-us",
+            contactPayload({
+              email: SEEDED_SPAMMER,
+              [HONEYPOT_FIELD]: "http://spam.test",
+              startedAt: now,
+            }),
+          ),
+          now,
+          delivery,
+          {
+            ...deps,
+            loadBlocklist: async () => {
+              throw new Error("blocklist should not be checked after a honeypot")
+            },
+          },
+        ),
+      "/api/forms/contact-us",
+      "honeypot",
+      "honeypot",
+      (row) => {
+        assert.equal(row.email, SEEDED_SPAMMER)
+      },
+    )
+  })
+
+  it("stores a blocklisted email as blocked and does not email, classify, or call HubSpot", async () => {
+    await expectHeld(
+      (delivery, deps) =>
+        handleContact(
+          post(
+            "http://local/api/forms/contact-us",
+            contactPayload({ email: "V.An.Ess.A.Drj.Ij.N.I.Zhs.T.Ephe.N.S@gmail.com", startedAt: now }),
+          ),
+          now,
+          delivery,
+          {
+            ...deps,
+            loadBlocklist: async () => [{ value: SEEDED_SPAMMER, type: "email" }],
+          },
+        ),
+      "/api/forms/contact-us",
+      "blocked",
+      "blocklist-email",
+      (row) => {
+        assert.equal(row.email, "V.An.Ess.A.Drj.Ij.N.I.Zhs.T.Ephe.N.S@gmail.com")
+      },
+    )
+  })
+
+  it("stores a blocklisted domain as blocked before the time check", async () => {
+    await expectHeld(
+      (delivery, deps) =>
+        handleSchedule(
+          post(
+            "http://local/api/forms/schedule-a-call",
+            ready({
+              name: "Ada Lovelace",
+              email: "Ada@Spam.TEST",
+              message: "Hello there",
+              startedAt: now,
+            }),
+          ),
+          now,
+          delivery,
+          {
+            ...deps,
+            loadBlocklist: async () => [{ value: "spam.test", type: "domain" }],
+          },
+        ),
+      "/api/forms/schedule-a-call",
+      "blocked",
+      "blocklist-domain",
+      (row) => {
+        assert.equal(row.form, "schedule")
+        assert.equal(row.email, "Ada@Spam.TEST")
+      },
+    )
+  })
+
+  it("stores an address matching a blocklist pattern as blocked", async () => {
+    await expectHeld(
+      (delivery, deps) =>
+        handleNewsletter(
+          post(
+            "http://local/api/forms/newsletter",
+            ready({ email: "bot99@example.com", terms: true, startedAt: now }),
+          ),
+          now,
+          delivery,
+          newsletterEnv,
+          {
+            ...deps,
+            loadBlocklist: async () => [{ value: "^bot\\d+@", type: "pattern" }],
+          },
+        ),
+      "/api/forms/newsletter",
+      "blocked",
+      "blocklist-pattern",
+      (row) => {
+        assert.equal(row.form, "newsletter")
+        assert.equal(row.email, "bot99@example.com")
+      },
+    )
+  })
+
+  it("stores a dotted Gmail address as blocked", async () => {
+    await expectHeld(
+      (delivery, deps) =>
+        handleContact(
+          post(
+            "http://local/api/forms/contact-us",
+            contactPayload({ email: "a.b.c.d.e@gmail.com", startedAt: now }),
+          ),
+          now,
+          delivery,
+          { ...deps, loadBlocklist: async () => [] },
+        ),
+      "/api/forms/contact-us",
+      "blocked",
+      "gmail-dots",
+      (row) => {
+        assert.equal(row.email, "a.b.c.d.e@gmail.com")
+      },
+    )
+  })
+
+  it("stores a random mixed-case name as blocked", async () => {
+    await expectHeld(
+      (delivery, deps) =>
+        handleSchedule(
+          post(
+            "http://local/api/forms/schedule-a-call",
+            ready({
+              name: `  ${RANDOM_NAME}  `,
+              email: "jane@example.com",
+              message: "Hello there",
+              startedAt: now,
+            }),
+          ),
+          now,
+          delivery,
+          { ...deps, loadBlocklist: async () => [] },
+        ),
+      "/api/forms/schedule-a-call",
+      "blocked",
+      "random-name",
+      (row) => {
+        assert.equal(row.name, RANDOM_NAME)
+        assert.equal(row.email, "jane@example.com")
+      },
+    )
+  })
+
+  it("returns success when storing a honeypot hit fails", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const emails: FormEmail[] = []
+    const errors: string[] = []
+    const write = console.error
+    console.error = (...args: unknown[]) => {
+      errors.push(args.map(String).join(" "))
+    }
+    try {
+      const response = await handleSchedule(
+        post(
+          "http://local/api/forms/schedule-a-call",
+          ready({
+            name: "Bot",
+            email: "bot@example.com",
+            message: "Buy now",
+            [HONEYPOT_FIELD]: "x",
+            startedAt: now,
+          }),
+        ),
+        now,
+        acceptedHubSpot(submissions, emails),
+        {
+          save: async () => {
+            throw new Error("database down")
+          },
+        },
+      )
+      const body = await response.json()
+      assert.equal(response.status, 200)
+      assert.equal(body.ok, true)
+      assert.equal(body.t, 0)
+      assert.equal(submissions.length, 0)
+      assert.equal(emails.length, 0)
+      assert.match(errors.join("\n"), /form store failed/)
+    } finally {
+      console.error = write
+    }
+  })
+
+  it("lets a Gmail address with fewer than 4 dots through to HubSpot", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const response = await handleContact(
+      post("http://local/api/forms/contact-us", contactPayload({ email: "jane.doe.smith@gmail.com" })),
+      now,
+      acceptedHubSpot(submissions),
+      { loadBlocklist: async () => [] },
+    )
+    const body = await response.json()
+    assert.equal(response.status, 200)
+    assert.equal(body.t, 1)
+    assert.equal(submissions.length, 1)
+    assert.equal(submissions[0]?.fields.find((field) => field.name === "email")?.value, "jane.doe.smith@gmail.com")
+  })
+
+  it("lets a long capitalized name through to HubSpot", async () => {
+    const submissions: HubSpotSubmission[] = []
+    const response = await handleContact(
+      post("http://local/api/forms/contact-us", contactPayload({ name: "MaryAnneJohnson" })),
+      now,
+      acceptedHubSpot(submissions),
+      { loadBlocklist: async () => [] },
+    )
+    const body = await response.json()
+    assert.equal(response.status, 200)
+    assert.equal(body.t, 1)
+    assert.equal(submissions[0]?.fields.find((field) => field.name === "firstname")?.value, "MaryAnneJohnson")
   })
 
   it("rejects a submit that is faster than the minimum", async () => {
