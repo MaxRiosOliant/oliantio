@@ -2,10 +2,11 @@ import { BUSINESS_UNIT } from "../../config/hubspot.ts"
 import { formContext, formGuid, hubspotFields, type HubSpotSubmission } from "../hubspot.ts"
 
 import { hiddenEmailFields } from "./attribution.ts"
-import { deliverBlockedLead, resolveDelivery, type FormDelivery } from "./deliver.ts"
+import { resolveDelivery, type FormDelivery } from "./deliver.ts"
 import { routeSubmission } from "./triage-route.ts"
 import { formBody, formSubject, type FormEmail } from "./email.ts"
-import { admit, jsonError } from "./http.ts"
+import { admitSubmission, holdSubmission, type FormDeps } from "./hold.ts"
+import { jsonError } from "./http.ts"
 import { formNames } from "./messages.ts"
 import { personNameFields } from "./name.ts"
 import { scheduleSchema, fieldErrorsFrom, type ScheduleInput } from "./schema.ts"
@@ -53,15 +54,19 @@ export function handleSchedule(
   request: Request,
   now = Date.now(),
   delivery?: FormDelivery | ((message: FormEmail) => Promise<void>),
+  deps: FormDeps = {},
 ) {
-  return submitSchedule(request, now, resolveDelivery(delivery))
+  return submitSchedule(request, now, resolveDelivery(delivery), deps)
 }
 
-async function submitSchedule(request: Request, now: number, delivery: FormDelivery) {
-  const admission = await admit(request, now)
+async function submitSchedule(request: Request, now: number, delivery: FormDelivery, deps: FormDeps) {
+  const admission = await admitSubmission(request, now, deps)
   if (admission.type === "done") return admission.response
   if (admission.type === "honeypot") {
-    return deliverBlockedLead(admission.body, scheduleSchema, buildScheduleEmail, now, delivery)
+    return holdSubmission("schedule", admission.body, "honeypot", "honeypot", deps.save)
+  }
+  if (admission.type === "blocked") {
+    return holdSubmission("schedule", admission.body, "blocked", admission.reason, deps.save)
   }
 
   const parsed = scheduleSchema.safeParse(admission.body)
