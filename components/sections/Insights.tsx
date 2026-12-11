@@ -8,6 +8,9 @@ import type { ArticleMeta } from "@/lib/content/records"
 
 const insights = home.insights
 
+const sectionTitleClass =
+  "trim-text text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-bold tracking-[-0.03em] text-balance"
+
 function Category({ href, children }: { href: string; children: string }) {
   return (
     <Link
@@ -113,14 +116,10 @@ export function Insights({ articles }: { articles: readonly ArticleMeta[] }) {
   }
 
   return (
-    <section className="bg-mist py-section text-ink">
+    <section className="bg-white py-section text-ink">
       <div className="site-container">
-        <div className="flex max-w-xl flex-col gap-6">
-          <h2 className="trim-display font-display text-[length:var(--size-3rem)] leading-none font-black tracking-[0em] text-ink">
-            {insights.title}
-          </h2>
-          <p className="trim-text max-w-[40ch] text-lg leading-[1.6] tracking-[0em]">{insights.text}</p>
-        </div>
+        <h2 className={sectionTitleClass}>{insights.title}</h2>
+        <p className="mt-4 max-w-[65ch] text-lg leading-[1.6]">{insights.text}</p>
         <div className="mt-8 mb-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))] gap-4">
           <Featured article={featured} />
           <div className="hidden min-[768px]:block">

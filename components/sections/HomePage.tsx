@@ -4,7 +4,7 @@ import Link from "next/link"
 import { NewsletterForm } from "@/components/layout/NewsletterForm"
 import { ButtonLink } from "@/components/ui/ButtonLink"
 import { Eyebrow } from "@/components/ui/Eyebrow"
-import { linkOnInkClass, linkOnLightClass } from "@/components/ui/link"
+import { linkOnLightClass } from "@/components/ui/link"
 import { Section } from "@/components/ui/Section"
 import { TextCard } from "@/components/ui/TextCard"
 import type { HomepageMeta } from "@/lib/content/records"
@@ -124,12 +124,13 @@ export function HomeDelivery({ delivery }: { delivery: HomepageMeta["delivery"] 
 
 export function HomeFamily({ family }: { family: HomepageMeta["family"] }) {
   return (
-    <Section tone="ink">
-      <h2 className={`${sectionTitleClass} max-w-[24ch]`}>{family.heading}</h2>
-      <p className="mt-4 max-w-[65ch] text-lg leading-[1.6]">{family.text}</p>
-      <a href={family.href} rel="noopener" className={`mt-6 inline-block ${linkOnInkClass}`}>
-        {family.linkLabel}
-      </a>
+    <Section tone="mist">
+      <p className="text-lg leading-[1.6]">
+        {family.heading} {family.text}{" "}
+        <a href={family.href} rel="noopener" className={linkOnLightClass}>
+          {family.linkLabel}
+        </a>
+      </p>
     </Section>
   )
 }

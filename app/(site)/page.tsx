@@ -45,8 +45,8 @@ export default function HomePage() {
       <HomeProof proof={homepage.proof} />
       <HomeDelivery delivery={homepage.delivery} />
       <HomeFamily family={homepage.family} />
-      <HomeClose cta={homepage.cta} />
       <Insights articles={newestArticles} />
+      <HomeClose cta={homepage.cta} />
     </>
   )
 }

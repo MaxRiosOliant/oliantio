@@ -2,8 +2,8 @@ import { site } from "@/config/site"
 
 export const home = {
   insights: {
-    title: "OLIANT’s Insights",
-    text: "Dive into OLIANT's thought leadership, highlighting the trends, innovations, and insights that shape the ever-evolving tech landscape.",
+    title: "Insights",
+    text: "Notes on AI automation, quality and the work behind it.",
     cta: "View All Posts",
     ctaHref: "/blog",
   },
