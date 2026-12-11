@@ -6,19 +6,26 @@ const tones = {
   ink: "bg-ink text-white",
 } as const
 
+const padding = {
+  section: "py-section",
+  compact: "py-10 desk:py-12",
+} as const
+
 export function Section({
   tone = "white",
   children,
   className = "",
   contained = true,
+  padding: paddingName = "section",
 }: {
   tone?: keyof typeof tones
   children: ReactNode
   className?: string
   contained?: boolean
+  padding?: keyof typeof padding
 }) {
   return (
-    <section className={`${tones[tone]} py-section ${className}`}>
+    <section className={`${tones[tone]} ${padding[paddingName]} ${className}`}>
       {contained ? <div className="site-container">{children}</div> : children}
     </section>
   )

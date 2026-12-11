@@ -124,7 +124,7 @@ export function HomeDelivery({ delivery }: { delivery: HomepageMeta["delivery"] 
 
 export function HomeFamily({ family }: { family: HomepageMeta["family"] }) {
   return (
-    <Section tone="mist">
+    <Section tone="mist" padding="compact">
       <p className="text-lg leading-[1.6]">
         {family.heading} {family.text}{" "}
         <a href={family.href} rel="noopener" className={linkOnLightClass}>
