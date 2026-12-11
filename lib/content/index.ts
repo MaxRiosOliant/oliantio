@@ -13,6 +13,7 @@ import {
   caseStudyIndexMeta,
   caseStudyMeta,
   categoryMeta,
+  homepageMeta,
   pageMeta,
   projectMeta,
   serviceMeta,
@@ -45,6 +46,7 @@ export const projects = projectMeta
 export const services = withBodies(serviceMeta, serviceBodies)
 export const pages = withBodies(pageMeta, pageBodies)
 export const solutions = solutionMeta
+export const homepage = homepageMeta
 export const caseStudies = caseStudyMeta
 export const caseStudyIndex = caseStudyIndexMeta
 

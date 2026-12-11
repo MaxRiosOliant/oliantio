@@ -6,6 +6,7 @@ import type {
   caseStudyIndexSchema,
   caseStudySchema,
   categorySchema,
+  homepageSchema,
   pageSchema,
   projectSchema,
   serviceSchema,
@@ -56,3 +57,5 @@ export type CaseStudyMeta = z.output<typeof caseStudySchema> & {
 export type CaseStudyIndexMeta = z.output<typeof caseStudyIndexSchema> & {
   path: string
 }
+
+export type HomepageMeta = z.output<typeof homepageSchema>

@@ -113,10 +113,10 @@ export function Insights({ articles }: { articles: readonly ArticleMeta[] }) {
   }
 
   return (
-    <section className="bg-ink py-section text-white">
+    <section className="bg-mist py-section text-ink">
       <div className="site-container">
         <div className="flex max-w-xl flex-col gap-6">
-          <h2 className="trim-display font-display text-[length:var(--size-3rem)] leading-none font-black tracking-[0em] text-white">
+          <h2 className="trim-display font-display text-[length:var(--size-3rem)] leading-none font-black tracking-[0em] text-ink">
             {insights.title}
           </h2>
           <p className="trim-text max-w-[40ch] text-lg leading-[1.6] tracking-[0em]">{insights.text}</p>
@@ -136,7 +136,9 @@ export function Insights({ articles }: { articles: readonly ArticleMeta[] }) {
             ))}
           </div>
         </div>
-        <ButtonLink href={insights.ctaHref}>{insights.cta}</ButtonLink>
+        <ButtonLink href={insights.ctaHref} tone="onLight">
+          {insights.cta}
+        </ButtonLink>
       </div>
     </section>
   )

@@ -184,6 +184,72 @@ const narrativeCtaSchema = z.object({
   href: sitePathSchema,
 })
 
+const titledTextSchema = z.object({
+  title: z.string().min(1),
+  text: z.string().min(1),
+})
+
+const actionLinkSchema = z.object({
+  label: z.string().min(1),
+  href: sitePathSchema,
+})
+
+const linkedCardSchema = titledTextSchema.extend({
+  href: sitePathSchema,
+  linkLabel: z.string().min(1),
+})
+
+export const homepageSchema = z.object({
+  metaTitle: z.string().min(1),
+  metaDescription: z.string().min(1),
+  hero: z.object({
+    eyebrow: z.string().min(1),
+    h1: z.string().min(1),
+    intro: z.string().min(1),
+    primaryCta: actionLinkSchema,
+    secondaryCta: actionLinkSchema,
+  }),
+  problem: z.object({
+    heading: z.string().min(1),
+    text: z.string().min(1),
+  }),
+  solutions: z.object({
+    heading: z.string().min(1),
+    items: z.array(linkedCardSchema).length(4),
+  }),
+  steps: z.object({
+    heading: z.string().min(1),
+    items: z.array(titledTextSchema).length(4),
+  }),
+  proof: z.object({
+    heading: z.string().min(1),
+    partner: z.string().min(1),
+    items: z
+      .array(
+        titledTextSchema.extend({
+          href: z
+            .string()
+            .regex(/^\/case-studies\/[a-z0-9]+(?:-[a-z0-9]+)*$/, "Must be a case study path"),
+          linkLabel: z.string().min(1),
+        }),
+      )
+      .length(2),
+  }),
+  delivery: z.object({
+    heading: z.string().min(1),
+    linkLabel: z.string().min(1),
+    href: sitePathSchema,
+    items: z.array(titledTextSchema).length(4),
+  }),
+  family: z.object({
+    heading: z.string().min(1),
+    text: z.string().min(1),
+    linkLabel: z.string().min(1),
+    href: z.string().url(),
+  }),
+  cta: narrativeCtaSchema,
+})
+
 const narrativePageSchema = {
   title: z.string().min(1),
   metaTitle: z.string().min(1),
