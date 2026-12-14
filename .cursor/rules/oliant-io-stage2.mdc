@@ -41,7 +41,7 @@ alwaysApply: true
 - One branch per PR prompt in `docs/stage2/BUILD_PROMPTS.md`. Branch → Vercel preview → PR (lint + build must pass) → merge to main.
 - Keep PRs small and in the given order. Do not start the next prompt's scope inside the current PR.
 - Content lives in /content as MD/MDX with Zod-validated frontmatter; extend the schemas rather than bypassing them.
-- Careers link (oliant.factorialhr.com) stays in the main navigation.
+- Careers link (https://oliant.factorial.com/) stays in the main navigation.
 
 ## Visual validation (every PR that changes UI)
 - Run `npm run visual:check` against the PR's Vercel preview URL (see `docs/stage2/VISUAL_QA.md`) and attach the contact sheet and the axe report summary to the PR description.

@@ -72,7 +72,7 @@ Check: lint and build pass; run Lighthouse on the preview for / and /contact-us 
 
 ```
 Branch: stage2/nav-and-redirects. Follow both rule files; use AUDIT.md for paths.
-1. Navigation is defined twice today (config/navigation.ts for the header, a separate list in content/home.ts for the footer). Make config/navigation.ts the single source for header and footer, then apply the new structure. Primary nav: Solutions (AI Engineering, Human Operations, AI Quality, Growth Systems) · How we work · Case studies · Insights · Company (About, Delivery regions, Careers → oliant.factorialhr.com) · CTA button "Book a workflow review" → /contact-us.
+1. Navigation is defined twice today (config/navigation.ts for the header, a separate list in content/home.ts for the footer). Make config/navigation.ts the single source for header and footer, then apply the new structure. Primary nav: Solutions (AI Engineering, Human Operations, AI Quality, Growth Systems) · How we work · Case studies · Insights · Company (About, Delivery regions, Careers → https://oliant.factorial.com/) · CTA button "Book a workflow review" → /contact-us.
    The Solutions/How we work/Delivery regions pages arrive in PR 4: until then, hide those items behind a config flag that is OFF in production, so no nav link 404s.
 2. Add a secondary "Engineering capabilities" menu group (Custom development, MVP, Web, technology pages, cloud pages) in the nav dropdown and the footer.
 3. Staff augmentation: remove it from the header, footer, the homepage service section (body only; the homepage <title> stays), both form topic lists, the sitemap and internal links. Add its URL to config/redirects.ts → /contact-us for now (PR 4 repoints it to /how-we-work).

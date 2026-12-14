@@ -100,7 +100,7 @@ Other SVGs under `public/images/` are page illustrations, check icons, and socia
 - Primary nav, including the mobile menu: `config/navigation.ts` → `primaryNav`.
 - Header CTA label and href: `content/home.ts` → `home.header` (`"Schedule a Call"` → `/schedule-a-call`). The mobile menu repeats that CTA.
 - Footer columns, newsletter labels, schedule/contact buttons, social links: `content/home.ts` → `home.footer`. Footer does **not** read `primaryNav`.
-- Careers URL: `config/site.ts` → `site.careersUrl` (`https://oliant.factorialhr.com/`). Header careers link and footer “Job Opportunities” both use it, with `data-track="careers-click"`.
+- Careers URL: `config/site.ts` → `site.careersUrl` (`https://oliant.factorial.com/`). Header careers link and footer “Job Opportunities” both use it, with `data-track="careers-click"`.
 
 **`primaryNav` today**
 

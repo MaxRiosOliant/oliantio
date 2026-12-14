@@ -326,7 +326,7 @@ describe("routeSubmission", () => {
       },
     })
     assert.equal((await response.json()).t, 0)
-    assert.match(sent[0] ?? "", /https:\/\/oliant\.factorialhr\.com\./)
+    assert.match(sent[0] ?? "", /https:\/\/oliant\.factorial\.com\./)
 
     const skipped: string[] = []
     await routeSubmission(routeInput(), {
@@ -666,7 +666,7 @@ describe("triage records", () => {
     assert.equal(vendorPitchText("Visit https://spam.test").includes("http"), false)
     assert.match(vendorPitchText("Sam Cole"), /Hi Sam,/)
     assert.equal(VENDOR_SUBJECT, "About your message to Oliant")
-    assert.match(jobSeekerText("Maya"), /https:\/\/oliant\.factorialhr\.com\./)
+    assert.match(jobSeekerText("Maya"), /https:\/\/oliant\.factorial\.com\./)
     assert.equal(JOB_SUBJECT, "Thanks for your interest in working with Oliant")
     const url = meetingsUrlForAck("https://meetings-na2.hubspot.com/oliant/workflow?utm_medium=site")
     assert.match(url, /utm_source=lead-ack/)
