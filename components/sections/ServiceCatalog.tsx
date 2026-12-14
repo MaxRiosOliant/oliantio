@@ -22,14 +22,15 @@ type ServiceCatalogProps = {
   title: string
   intro: string
   links?: ServiceCatalogLink[]
+  padTop?: boolean
   items: ServiceCatalogItem[]
 }
 
-export function ServiceCatalog({ id, title, intro, links, items }: ServiceCatalogProps) {
+export function ServiceCatalog({ id, title, intro, links, padTop = true, items }: ServiceCatalogProps) {
   return (
     <section
       id={id}
-      className={`bg-white py-section text-ink${id ? " scroll-mt-[5.125rem]" : ""}`}
+      className={`bg-white ${padTop ? "py-section" : "pb-section"} text-ink${id ? " scroll-mt-[5.125rem]" : ""}`}
     >
       <div className="site-container">
         <h2 className="trim-text mb-6 text-[clamp(2rem,1.857143rem+0.714286vw,2.5rem)] leading-none font-bold tracking-[-0.03em] text-balance">
