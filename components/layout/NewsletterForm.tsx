@@ -11,9 +11,14 @@ import { linkOnLightClass } from "@/components/ui/link"
 import { formNames } from "@/lib/forms/messages"
 import { HONEYPOT_FIELD } from "@/lib/forms/spam"
 
-export function NewsletterForm() {
+export function NewsletterForm({ idPrefix }: { idPrefix?: string }) {
   const footer = home.footer
   const { fieldErrors, sending, submit, banner } = useFormSubmit(formNames.newsletter)
+  const emailId = idPrefix ? `${idPrefix}-email` : "email"
+  const emailErrorId = idPrefix ? `${idPrefix}-email-error` : "newsletter-email-error"
+  const termsId = idPrefix ? `${idPrefix}-terms` : "newsletter-terms"
+  const termsTextId = idPrefix ? `${idPrefix}-terms-text` : "newsletter-terms-text"
+  const termsErrorId = idPrefix ? `${idPrefix}-terms-error` : "newsletter-terms-error"
   const linkAt = footer.terms.indexOf(footer.termsLink)
   const termsBefore = linkAt === -1 ? footer.terms : footer.terms.slice(0, linkAt)
   const termsAfter = linkAt === -1 ? "" : footer.terms.slice(linkAt + footer.termsLink.length)
@@ -31,32 +36,37 @@ export function NewsletterForm() {
   }
 
   return (
-    <form className="relative mb-[15px] flex flex-col items-start gap-4 py-[var(--size-2rem)]" onSubmit={onSubmit} noValidate>
-      <label htmlFor="email" className={`trim-text text-lg leading-[1.6] ${fieldLabelClass("onLight")}`}>
+    <form
+      className="relative mb-[15px] flex flex-col items-start gap-4 py-[var(--size-2rem)]"
+      onSubmit={onSubmit}
+      noValidate
+      aria-label={idPrefix ? "Subscribe to the newsletter" : "Newsletter"}
+    >
+      <label htmlFor={emailId} className={`trim-text text-lg leading-[1.6] ${fieldLabelClass("onLight")}`}>
         {footer.emailLabel}
       </label>
       <input
-        id="email"
+        id={emailId}
         name="email"
         type="email"
         required
         autoComplete="email"
         aria-invalid={fieldErrors.email ? true : undefined}
-        aria-describedby={fieldErrors.email ? "newsletter-email-error" : undefined}
+        aria-describedby={fieldErrors.email ? emailErrorId : undefined}
         className={fieldClassName("onLight")}
       />
-      <FieldError id="newsletter-email-error" message={fieldErrors.email} />
+      <FieldError id={emailErrorId} message={fieldErrors.email} />
       <div className="flex w-full items-start gap-2 text-base leading-[1.6]">
         <span className="relative mt-0.5 flex size-6 shrink-0">
           <input
-            id="newsletter-terms"
+            id={termsId}
             type="checkbox"
             name="terms"
             required
             defaultChecked={false}
-            aria-labelledby="newsletter-terms-text"
+            aria-labelledby={termsTextId}
             aria-invalid={fieldErrors.terms ? true : undefined}
-            aria-describedby={fieldErrors.terms ? "newsletter-terms-error" : undefined}
+            aria-describedby={fieldErrors.terms ? termsErrorId : undefined}
             className={checkboxClass}
           />
           <svg
@@ -68,17 +78,17 @@ export function NewsletterForm() {
             <path d="m4 12.5 5 5L20 6.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
-        <span id="newsletter-terms-text" className="min-w-0">
-          <label htmlFor="newsletter-terms">{termsBefore}</label>
+        <span id={termsTextId} className="min-w-0">
+          <label htmlFor={termsId}>{termsBefore}</label>
           {linkAt === -1 ? null : (
             <Link href={footer.termsHref} className={linkOnLightClass}>
               {footer.termsLink}
             </Link>
           )}
-          <label htmlFor="newsletter-terms">{termsAfter}</label>
+          <label htmlFor={termsId}>{termsAfter}</label>
         </span>
       </div>
-      <FieldError id="newsletter-terms-error" message={fieldErrors.terms} />
+      <FieldError id={termsErrorId} message={fieldErrors.terms} />
       <button
         type="submit"
         disabled={sending}

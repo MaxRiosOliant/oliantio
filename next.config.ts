@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // Retired URLs 301 with or without a trailing slash. Proxy restores the
+  // usual slash strip for every other path. See proxy.ts.
+  skipTrailingSlashRedirect: true,
   // Redirects are applied in proxy.ts so the destination drops the request query.
   turbopack: {
     rules: {

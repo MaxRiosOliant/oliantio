@@ -20,12 +20,14 @@ import {
   authorSchema,
   caseDocumentSchema,
   categorySchema,
+  homepageSchema,
   pageSchema,
   projectSchema,
   serviceSchema,
   slugSchema,
   solutionSchema,
 } from "../lib/content/schemas.ts"
+import { site } from "../config/site.ts"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const generatedDir = path.join(root, "lib", "content", "generated")
@@ -365,6 +367,30 @@ function readCollection(directory: string) {
   }
 
   return { docs, errors }
+}
+
+function readFrontMatter(relativeFile: string, errors: FileError[]) {
+  const absolute = path.join(root, relativeFile)
+  if (!existsSync(absolute)) {
+    errors.push({ file: relativeFile, message: "File not found" })
+    return null
+  }
+
+  try {
+    const result = parseMatter(readFileSync(absolute, "utf8"))
+    return {
+      file: relativeFile,
+      format: "md" as const,
+      body: result.content,
+      data: normalizeValue(result.data),
+    }
+  } catch (error) {
+    errors.push({
+      file: relativeFile,
+      message: error instanceof Error ? error.message : "Could not parse front matter",
+    })
+    return null
+  }
 }
 
 function parseDocuments<T>(
@@ -731,7 +757,7 @@ function writeJsonModule(
   fileName: string,
   exports: Array<{ name: string; value: unknown; type: string }>,
 ) {
-  const imports = `import type { ArticleMeta, AuthorMeta, CaseStudyIndexMeta, CaseStudyMeta, CategoryMeta, PageMeta, ProjectMeta, ServiceMeta, SolutionMeta } from "../records"\n\n`
+  const imports = `import type { ArticleMeta, AuthorMeta, CaseStudyIndexMeta, CaseStudyMeta, CategoryMeta, HomepageMeta, PageMeta, ProjectMeta, ServiceMeta, SolutionMeta } from "../records"\n\n`
   const body = exports
     .map(
       ({ name, value, type }) =>
@@ -802,6 +828,127 @@ function writeBodyFile(collection: string, slug: string, code: string) {
     path.join(directory, `${slug}.d.ts`),
     `import type { MdxContent } from "@/components/mdx"\n\ndeclare const Content: MdxContent\nexport default Content\n`,
   )
+}
+
+function checkHomepage(
+  homepage: {
+    file: string
+    data: {
+      hero: { primaryCta: { href: string }; secondaryCta: { href: string } }
+      solutions: { items: Array<{ href: string }> }
+      steps: { items: Array<{ title: string; text: string }> }
+      proof: { partner: string; items: Array<{ title: string; text: string; href: string }> }
+      delivery: { href: string }
+      family: { href: string }
+      cta: { href: string }
+    }
+  },
+  solutionPaths: Set<string>,
+  usedPaths: Map<string, string>,
+  caseStudies: Array<{ data: { slug: string; summary: string } }>,
+  errors: FileError[],
+) {
+  const file = homepage.file
+  const data = homepage.data
+  const navigationSource = readFileSync(path.join(root, "config/navigation.ts"), "utf8")
+  const familyHref = `${site.oliantCom}/?utm_source=oliant.io&utm_medium=referral&utm_campaign=oliant-family`
+
+  function requirePath(label: string, href: string) {
+    if (!usedPaths.has(href)) {
+      errors.push({ file, message: `${label}: "${href}" does not match a page` })
+    }
+  }
+
+  requirePath("hero.primaryCta.href", data.hero.primaryCta.href)
+  requirePath("hero.secondaryCta.href", data.hero.secondaryCta.href)
+  requirePath("delivery.href", data.delivery.href)
+  requirePath("cta.href", data.cta.href)
+
+  const expectedSolutions = [
+    "/solutions/ai-engineering",
+    "/solutions/human-operations",
+    "/solutions/ai-quality",
+    "/services/digital-marketing-seo",
+  ]
+  data.solutions.items.forEach((item, index) => {
+    const expected = expectedSolutions[index]
+    if (item.href !== expected) {
+      errors.push({
+        file,
+        message: `solutions.items.${index}.href: expected "${expected}"`,
+      })
+      return
+    }
+    if (!solutionPaths.has(item.href)) {
+      errors.push({
+        file,
+        message: `solutions.items.${index}.href: "${item.href}" does not match a solution page`,
+      })
+    }
+  })
+
+  const stepCopy = data.steps.items.map((item) => `${item.title}\n${item.text}`).join("\n")
+  if (/\$|\bpilot\b|\bfee\b|\bpricing\b/i.test(stepCopy)) {
+    errors.push({ file, message: "steps: homepage steps do not include pilot pricing" })
+  }
+
+  const expectedProof = [
+    {
+      href: "/case-studies/agentic-contractor-payments",
+      title: "Agentic contractor payments",
+    },
+    {
+      href: "/case-studies/gmail-thread-tracking",
+      title: "Gmail thread tracking",
+    },
+  ]
+  const studiesByHref = new Map(
+    caseStudies.map((study) => [`/case-studies/${study.data.slug}`, study.data]),
+  )
+  data.proof.items.forEach((item, index) => {
+    const expected = expectedProof[index]
+    if (!expected || item.href !== expected.href || item.title !== expected.title) {
+      errors.push({
+        file,
+        message: `proof.items.${index}: expected "${expected?.title ?? ""}" at ${expected?.href ?? "none"}`,
+      })
+    }
+    if (item.href.toLowerCase().includes("navegaxelmundo")) {
+      errors.push({
+        file,
+        message: `proof.items.${index}: Navegaxelmundo is not on the homepage`,
+      })
+    }
+    const study = studiesByHref.get(item.href)
+    if (!study) {
+      errors.push({
+        file,
+        message: `proof.items.${index}.href: "${item.href}" does not match a case study`,
+      })
+      return
+    }
+    if (item.text !== study.summary) {
+      errors.push({
+        file,
+        message: `proof.items.${index}.text: must match the case study summary`,
+      })
+    }
+  })
+
+  const partnerLine = "OLIANT is a registered partner in the Google Cloud Partner Network"
+  if (data.proof.partner !== partnerLine || !navigationSource.includes(partnerLine)) {
+    errors.push({
+      file,
+      message: "proof.partner: must be the approved Google Cloud partner sentence",
+    })
+  }
+
+  if (data.family.href !== familyHref || !navigationSource.includes("utm_campaign=oliant-family")) {
+    errors.push({
+      file,
+      message: `family.href: expected the Oliant-family link ${familyHref}`,
+    })
+  }
 }
 
 async function buildContent() {
@@ -1042,8 +1189,21 @@ async function buildContent() {
     checkCta(index.file, index.data.cta.href)
   }
 
+  const homepageFile = readFrontMatter("content/homepage.md", errors)
+  const homepage = homepageFile
+    ? parseDocuments([homepageFile], homepageSchema, errors)[0]
+    : undefined
+  if (homepage) {
+    requireEmptyBody([homepage], "homepage", errors)
+    checkHomepage(homepage, solutionPaths, usedPaths, caseStudies, errors)
+  }
+
   if (!report(errors)) {
     return false
+  }
+
+  if (!homepage) {
+    throw new Error("Missing content/homepage.md")
   }
 
   const visibleArticles = production
@@ -1212,6 +1372,7 @@ async function buildContent() {
     { name: "solutionMeta", value: solutionMeta, type: "SolutionMeta[]" },
     { name: "caseStudyMeta", value: caseStudyMeta, type: "CaseStudyMeta[]" },
     { name: "caseStudyIndexMeta", value: caseStudyIndexMeta, type: "CaseStudyIndexMeta" },
+    { name: "homepageMeta", value: homepage.data, type: "HomepageMeta" },
   ])
 
   const slugs = (items: Array<{ slug: string }>) => items.map((item) => item.slug)
