@@ -2,6 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 
 import { NewsletterForm } from "@/components/layout/NewsletterForm"
+import { FamilyBand } from "@/components/sections/FamilyBand"
 import { ButtonLink } from "@/components/ui/ButtonLink"
 import { Eyebrow } from "@/components/ui/Eyebrow"
 import { linkOnLightClass } from "@/components/ui/link"
@@ -124,14 +125,11 @@ export function HomeDelivery({ delivery }: { delivery: HomepageMeta["delivery"] 
 
 export function HomeFamily({ family }: { family: HomepageMeta["family"] }) {
   return (
-    <Section tone="mist" padding="compact">
-      <p className="text-lg leading-[1.6]">
-        {family.heading} {family.text}{" "}
-        <a href={family.href} rel="noopener" className={linkOnLightClass}>
-          {family.linkLabel}
-        </a>
-      </p>
-    </Section>
+    <FamilyBand
+      text={`${family.heading} ${family.text}`}
+      linkLabel={family.linkLabel}
+      href={family.href}
+    />
   )
 }
 

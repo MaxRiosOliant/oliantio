@@ -1,6 +1,7 @@
 import type { ComponentType } from "react"
 
 import { CenteredIntro } from "@/components/sections/CenteredIntro"
+import { FamilyBand } from "@/components/sections/FamilyBand"
 import { ClosingCta } from "@/components/sections/ClosingCta"
 import { CtaBand } from "@/components/sections/CtaBand"
 import { FaqSection } from "@/components/sections/FaqSection"
@@ -24,6 +25,7 @@ export const mdxComponents = {
   ScheduleForm,
   ProseSection,
   ServiceHero,
+  FamilyBand,
   ServiceCatalog,
   ServiceProjects,
   CtaBand,
