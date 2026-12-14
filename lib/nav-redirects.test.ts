@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
 
 import { redirects } from "../config/redirects.ts"
+import { site } from "../config/site.ts"
 import { scheduleTopics } from "./forms/schema.ts"
 
 const navigation = readFileSync(new URL("../config/navigation.ts", import.meta.url), "utf8")
@@ -65,10 +66,27 @@ describe("redirects", () => {
     }
   })
 
+  it("sends retired Webflow URLs to the final destination", () => {
+    const expected = new Map<string, string>([
+      ["/home", "/"],
+      ["/home/", "/"],
+      ["/oliant-factorial", site.careersUrl],
+      ["/oliant-factorial/", site.careersUrl],
+      ["/oliant-factorial/latam", site.careersUrl],
+      ["/oliant-factorial/latam/", site.careersUrl],
+    ])
+    for (const [source, destination] of expected) {
+      const item = redirects.find((entry) => entry.source === source)
+      assert.ok(item, source)
+      assert.equal(item.destination, destination)
+      assert.equal(item.destination === source, false)
+    }
+  })
+
   it("lists every redirect in the proxy and answers 301", () => {
     assert.match(proxy, /NextResponse\.redirect\(url, 301\)/)
     assert.equal(proxy.includes("307"), false)
-    assert.equal(proxy.includes("308"), false)
+    assert.match(proxy, /NextResponse\.redirect\(url, 308\)/)
     for (const item of redirects) {
       assert.equal(proxy.includes(`"${item.source}"`), true, item.source)
     }
