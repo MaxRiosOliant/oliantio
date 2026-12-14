@@ -13,7 +13,7 @@ export const site = {
     x: "https://x.com/OliantGlobal",
     youtube: "https://www.youtube.com/@Oliant-Orbit",
   },
-  careersUrl: "https://oliant.factorialhr.com/",
+  careersUrl: "https://oliant.factorial.com/",
   analytics: {
     gaId: "G-TRJ5D6DPZ8",
     // Ahrefs analytics data-key. Empty skips the script. Set the key to load it.
