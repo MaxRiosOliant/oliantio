@@ -1,5 +1,8 @@
 import type { ReactNode } from "react"
 import Image from "next/image"
+import Link from "next/link"
+
+import { linkOnLightClass } from "@/components/ui/link"
 
 type ServiceCatalogItem = {
   title: string
@@ -9,14 +12,20 @@ type ServiceCatalogItem = {
   list?: string[]
 }
 
+type ServiceCatalogLink = {
+  label: string
+  href: string
+}
+
 type ServiceCatalogProps = {
   id?: string
   title: string
   intro: string
+  links?: ServiceCatalogLink[]
   items: ServiceCatalogItem[]
 }
 
-export function ServiceCatalog({ id, title, intro, items }: ServiceCatalogProps) {
+export function ServiceCatalog({ id, title, intro, links, items }: ServiceCatalogProps) {
   return (
     <section
       id={id}
@@ -27,6 +36,23 @@ export function ServiceCatalog({ id, title, intro, items }: ServiceCatalogProps)
           {title}
         </h2>
         <p className="trim-text max-w-[60ch] text-base leading-[1.6]">{intro}</p>
+        {links && links.length > 0 ? (
+          <ul className="mt-6 flex max-w-[60ch] list-none flex-wrap gap-x-6 gap-y-3 text-base leading-[1.6]">
+            {links.map((link) => (
+              <li key={link.href}>
+                {link.href.startsWith("http") ? (
+                  <a href={link.href} rel="noopener" className={linkOnLightClass}>
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link href={link.href} className={linkOnLightClass}>
+                    {link.label}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <ul className="mt-[clamp(2.5rem,2.071429rem+2.142857vw,4rem)] grid list-none gap-[clamp(1.75rem,1.678571rem+0.357143vw,2rem)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr))]">
           {items.map((item) => (
             <li
